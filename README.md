@@ -48,9 +48,9 @@ from `.env`, including Telegram admin IDs.
   `31536000`. It must be positive in production.
 - `DJANGO_HSTS_INCLUDE_SUBDOMAINS`: production HSTS subdomain policy; defaults
   to `False`. Enable only when every subdomain is HTTPS-only.
-- `DJANGO_SECURE_PROXY_SSL_HEADER`: optional WSGI header name such as
-  `HTTP_X_FORWARDED_PROTO` when TLS terminates at a trusted reverse proxy. Set
-  it only when that proxy removes client-supplied values and writes the header.
+- Production trusts `HTTP_X_FORWARDED_PROTO` for HTTPS detection when TLS
+  terminates at the Railway proxy. The proxy must overwrite client-supplied
+  values for this header.
 - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`:
   required PostgreSQL connection settings in production.
 - `POSTGRES_PORT`: PostgreSQL port; defaults to `5432`.
@@ -248,10 +248,10 @@ Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_DB`,
 `DJANGO_DEBUG=False`; production settings enforce HTTPS redirects, HSTS, and
 secure session/CSRF cookies. `POSTGRES_HOST` is set to the internal Compose
 service name `db`, and `MEDIA_ROOT` is set to the persistent media volume.
-Optional variables such as `DJANGO_HSTS_SECONDS`, `WEB_PORT`, and
-`DJANGO_SECURE_PROXY_SSL_HEADER` are described above. Set the proxy header only
-when the trusted TLS-terminating reverse proxy overwrites the corresponding
-client-supplied header.
+Optional variables such as `DJANGO_HSTS_SECONDS` and `WEB_PORT` are described
+above. Production settings trust the Railway TLS-terminating proxy's
+`X-Forwarded-Proto` header and continue enforcing HTTPS redirects, HSTS, and
+secure session/CSRF cookies.
 
 Build the image, start PostgreSQL by itself, and apply migrations before any
 application process begins polling or serving requests:

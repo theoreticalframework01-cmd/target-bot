@@ -126,14 +126,7 @@ if DJANGO_ENV == "production":
     SECURE_HSTS_PRELOAD = False
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-
-    proxy_ssl_header = os.environ.get("DJANGO_SECURE_PROXY_SSL_HEADER", "").strip()
-    if proxy_ssl_header:
-        if not proxy_ssl_header.startswith("HTTP_") or not proxy_ssl_header.isidentifier():
-            raise ImproperlyConfigured(
-                "DJANGO_SECURE_PROXY_SSL_HEADER must be a WSGI HTTP_* header name."
-            )
-        SECURE_PROXY_SSL_HEADER = (proxy_ssl_header, "https")
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 else:
     SECURE_SSL_REDIRECT = False
     SECURE_HSTS_SECONDS = 0

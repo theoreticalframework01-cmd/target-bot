@@ -264,6 +264,7 @@ class TelegramAdminConfigurationTests(TestCase):
             "'hsts': s.SECURE_HSTS_SECONDS, "
             "'session_cookie_secure': s.SESSION_COOKIE_SECURE, "
             "'csrf_cookie_secure': s.CSRF_COOKIE_SECURE, "
+            "'proxy_ssl_header': getattr(s, 'SECURE_PROXY_SSL_HEADER', None), "
             "'csrf_trusted_origins': s.CSRF_TRUSTED_ORIGINS"
             "}))"
         )
@@ -295,6 +296,10 @@ class TelegramAdminConfigurationTests(TestCase):
         self.assertEqual(settings["hsts"], 31536000)
         self.assertTrue(settings["session_cookie_secure"])
         self.assertTrue(settings["csrf_cookie_secure"])
+        self.assertEqual(
+            settings["proxy_ssl_header"],
+            ["HTTP_X_FORWARDED_PROTO", "https"],
+        )
         self.assertEqual(settings["csrf_trusted_origins"], [])
 
     def test_production_rejects_debug_enabled(self):
