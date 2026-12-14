@@ -198,11 +198,11 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "recruitment_dev"),
-        "USER": os.environ.get("POSTGRES_USER", "recruitment"),
+        "NAME": os.environ.get("POSTGRES_DB", "recruitment_dev").strip(),
+        "USER": os.environ.get("POSTGRES_USER", "recruitment").strip(),
         "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
-        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        "HOST": os.environ.get("POSTGRES_HOST", "localhost").strip(),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432").strip(),
     }
 }
 

@@ -54,6 +54,9 @@ from `.env`, including Telegram admin IDs.
 - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`:
   required PostgreSQL connection settings in production.
 - `POSTGRES_PORT`: PostgreSQL port; defaults to `5432`.
+  Railway references can map these fields to `Postgres.PGDATABASE`, `PGUSER`,
+  `PGPASSWORD`, `PGHOST`, and `PGPORT`, respectively. The database name, user,
+  host, and port are trimmed at their edges; the password is passed unchanged.
 - `BOT_TOKEN`: Telegram bot token; required to run the bot.
 - `ADMIN_IDS`: comma-separated Telegram numeric user IDs authorized to open
   the HR panel. Leave empty to deny access to everyone. Use `/admin` in Telegram

@@ -257,7 +257,7 @@ class TelegramAdminConfigurationTests(TestCase):
             )
         )
         script = (
-            "import json; import config.settings as s; "
+            "import json, os; import config.settings as s; "
             "print(json.dumps({"
             "'debug': s.DEBUG, "
             "'redirect': s.SECURE_SSL_REDIRECT, "
@@ -265,7 +265,13 @@ class TelegramAdminConfigurationTests(TestCase):
             "'session_cookie_secure': s.SESSION_COOKIE_SECURE, "
             "'csrf_cookie_secure': s.CSRF_COOKIE_SECURE, "
             "'proxy_ssl_header': getattr(s, 'SECURE_PROXY_SSL_HEADER', None), "
-            "'csrf_trusted_origins': s.CSRF_TRUSTED_ORIGINS"
+            "'csrf_trusted_origins': s.CSRF_TRUSTED_ORIGINS, "
+            "'db_name': s.DATABASES['default']['NAME'], "
+            "'db_user': s.DATABASES['default']['USER'], "
+            "'db_host': s.DATABASES['default']['HOST'], "
+            "'db_port': s.DATABASES['default']['PORT'], "
+            "'db_password_preserved': "
+            "s.DATABASES['default']['PASSWORD'] == os.environ.get('POSTGRES_PASSWORD', '')"
             "}))"
         )
         return subprocess.run(
@@ -301,6 +307,30 @@ class TelegramAdminConfigurationTests(TestCase):
             ["HTTP_X_FORWARDED_PROTO", "https"],
         )
         self.assertEqual(settings["csrf_trusted_origins"], [])
+
+    def test_database_settings_trim_connection_fields_but_preserve_password(self):
+        result = self._load_project_settings(
+            {
+                "DJANGO_ENV": "production",
+                "DJANGO_DEBUG": "False",
+                "DJANGO_SECRET_KEY": "test-settings-key",
+                "DJANGO_ALLOWED_HOSTS": "hr.example.invalid",
+                "PLATFORM_OWNER_USER_ID": "1",
+                "POSTGRES_DB": " \t railway  ",
+                "POSTGRES_USER": "\t postgres ",
+                "POSTGRES_PASSWORD": "  exact-test-secret \t",
+                "POSTGRES_HOST": " \tpostgres.railway.internal ",
+                "POSTGRES_PORT": "\t5432 \t",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        settings = json.loads(result.stdout)
+        self.assertEqual(settings["db_name"], "railway")
+        self.assertEqual(settings["db_user"], "postgres")
+        self.assertEqual(settings["db_host"], "postgres.railway.internal")
+        self.assertEqual(settings["db_port"], "5432")
+        self.assertTrue(settings["db_password_preserved"])
 
     def test_production_rejects_debug_enabled(self):
         result = self._load_project_settings(
