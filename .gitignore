@@ -1,0 +1,49 @@
+.env
+.env*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+staticfiles/
+media/
+dist/
+build/
+*.egg-info/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.save
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+
+# Database and backups
+*.dump
+*.sql
+*.sqlite3
+*.db
+backups/
+target_hr_backups/
+
+# User uploads and generated files
+media/
+staticfiles/
+dist/
+build/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+*.backup

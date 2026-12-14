@@ -1,0 +1,806 @@
+import csv
+import io
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.models import Permission
+from django.core.cache import cache
+from django.db.models import Count, Q
+from django.http import FileResponse, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.text import slugify
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from rest_framework import filters, status, viewsets
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
+from rest_framework.permissions import DjangoModelPermissions, IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from apps.applications.media_storage import MediaStorageError, read_application_media
+from apps.applications.models import (
+    Applicant,
+    Application,
+    ApplicationNotificationDelivery,
+    InAppNotification,
+    Announcement,
+)
+from apps.applications.services import (
+    application_queryset_for_user,
+    set_application_hr_status,
+    set_application_review_status,
+    submit_web_application,
+)
+from apps.audit.models import AuditLog
+from apps.accounts.owner import is_platform_owner
+from apps.organization.models import Branch, Department
+from apps.vacancies.models import Vacancy, VacancyCategory, VacancyQuestion
+from .permissions import (
+    CanChangeApplications,
+    CanViewApplications,
+    CanViewVacancies,
+    IsOwner,
+    OwnerOrDjangoModelPermissions,
+    CanViewOrAddVacancies,
+)
+from .serializers import (
+    AnnouncementSerializer,
+    ApplicationDetailSerializer,
+    ApplicationListSerializer,
+    AuditLogSerializer,
+    CandidateSerializer,
+    CurrentUserSerializer,
+    EmployeeCreateSerializer,
+    EmployeeSerializer,
+    NotificationDeliverySerializer,
+    InAppNotificationSerializer,
+    PermissionSerializer,
+    VacancyQuestionSerializer,
+    VacancySerializer,
+    WebApplicationSerializer,
+)
+
+
+User = get_user_model()
+
+
+@ensure_csrf_cookie
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([])
+def csrf_token(request):
+    return Response({"detail": "CSRF cookie set."})
+
+
+@csrf_protect
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([])
+def login_view(request):
+    username = str(request.data.get("username", "")).strip()
+    password = str(request.data.get("password", ""))
+    remember_me = request.data.get("remember_me") is True
+    ip = request.META.get("REMOTE_ADDR", "unknown")
+    cache_key = f"targethr-login:{ip}:{username.casefold()}"
+    attempts = cache.get(cache_key, 0)
+    if attempts >= 5:
+        return Response(
+            {"detail": "Juda ko'p urinish. Bir daqiqadan keyin qayta urinib ko'ring."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    cache.set(cache_key, attempts + 1, timeout=60)
+
+    user = authenticate(request=request._request, username=username, password=password)
+    if user is None or not user.is_active or not user.is_staff:
+        return Response(
+            {"detail": "Login yoki parol noto'g'ri."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    login(request._request, user)
+    request._request.session.set_expiry(
+        settings.SESSION_COOKIE_AGE if remember_me else 0
+    )
+    request._request.session.save()
+    cache.delete(cache_key)
+    return Response(CurrentUserSerializer(user).data)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def logout_view(request):
+    logout(request._request)
+    return Response({"detail": "Tizimdan chiqildi."})
+
+
+@api_view(["GET"])
+@authentication_classes([SessionAuthentication])
+@permission_classes([])
+def me_view(request):
+    if not request.user.is_authenticated:
+        return Response(
+            {"detail": "Otirilgan sessiya mavjud emas."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    return Response(CurrentUserSerializer(request.user).data)
+
+
+def _application_queryset(request):
+    queryset = application_queryset_for_user(request.user)
+    return queryset.select_related(
+        "applicant",
+        "vacancy",
+        "vacancy__category",
+        "vacancy__branch",
+        "assigned_hr",
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanViewApplications])
+def dashboard_view(request):
+    period = request.query_params.get("period", "30")
+    if period not in {"7", "30", "90", "all"}:
+        return Response(
+            {"detail": "Davr noto'g'ri."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    visible_applications = _application_queryset(request).filter(
+        status=Application.Status.SUBMITTED
+    )
+    queryset = visible_applications
+    if period != "all":
+        queryset = queryset.filter(
+            submitted_at__gte=timezone.now() - timedelta(days=int(period))
+        )
+    status_counts = {
+        value: queryset.filter(hr_status=value).count()
+        for value, _ in Application.HRStatus.choices
+    }
+    recent = ApplicationListSerializer(
+        queryset.order_by("-submitted_at", "-id")[:5],
+        many=True,
+    ).data
+    return Response(
+        {
+            "total": queryset.count(),
+            "new": status_counts[Application.HRStatus.NEW],
+            "reviewing": status_counts[Application.HRStatus.REVIEWING],
+            "accepted": status_counts[Application.HRStatus.ACCEPTED],
+            "status_counts": status_counts,
+            "recent": recent,
+            "period": period,
+            "application_count": visible_applications.count(),
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanViewApplications])
+def application_csv_export(request):
+    period = request.query_params.get("period", "30")
+    if period not in {"7", "30", "90", "all"}:
+        return Response(
+            {"detail": "Davr noto'g'ri."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    queryset = _application_queryset(request).filter(
+        status=Application.Status.SUBMITTED
+    )
+    if period != "all":
+        queryset = queryset.filter(
+            submitted_at__gte=timezone.now() - timedelta(days=int(period))
+        )
+    queryset = queryset.select_related(
+        "applicant",
+        "vacancy",
+        "vacancy__branch",
+    ).prefetch_related("answers").order_by("-submitted_at", "-id")
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "Ariza ID",
+            "Nomzod",
+            "Telefon",
+            "Vakansiya",
+            "Filial",
+            "Rekrutment holati",
+            "Ko'rib chiqish holati",
+            "Manba",
+            "Yuborilgan sana",
+        ]
+    )
+    for application in queryset:
+        phone = ""
+        for answer in application.answers.all():
+            if answer.question_key in {
+                "general:phone",
+                "general:additional_phone",
+            }:
+                if isinstance(answer.answer_data, dict):
+                    phone = answer.answer_data.get("phone_number", "")
+                elif answer.answer_data:
+                    phone = str(answer.answer_data)
+                if phone:
+                    break
+        candidate_name = " ".join(
+            filter(
+                None,
+                (
+                    application.applicant.first_name,
+                    application.applicant.last_name,
+                ),
+            )
+        ).strip() or application.applicant.username or "Nomzod"
+        writer.writerow(
+            [
+                application.pk,
+                candidate_name,
+                phone,
+                application.vacancy.title,
+                application.vacancy.branch.name
+                if application.vacancy.branch
+                else "",
+                application.hr_status,
+                application.review_status,
+                application.source,
+                application.submitted_at.isoformat()
+                if application.submitted_at
+                else "",
+            ]
+        )
+
+    response = HttpResponse(output.getvalue(), content_type="text/csv")
+    response["Content-Disposition"] = (
+        'attachment; filename="target_hr_applications.csv"'
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([CanViewApplications])
+def application_count_view(request):
+    count = _application_queryset(request).filter(
+        status=Application.Status.SUBMITTED
+    ).count()
+    return Response({"application_count": count})
+
+
+class ApplicationListView(APIView):
+    permission_classes = (CanViewApplications,)
+
+    def get(self, request):
+        queryset = _application_queryset(request).filter(
+            status=Application.Status.SUBMITTED
+        )
+        search = request.query_params.get("search", "").strip()
+        if search:
+            queryset = queryset.filter(
+                Q(applicant__first_name__icontains=search)
+                | Q(applicant__last_name__icontains=search)
+                | Q(applicant__username__icontains=search)
+                | Q(vacancy__title__icontains=search)
+                | Q(vacancy__branch__name__icontains=search)
+            )
+        for field in ("hr_status", "review_status", "source", "vacancy"):
+            value = request.query_params.get(field)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        queryset = queryset.order_by("-submitted_at", "-id")
+        paginator = PageNumberPagination()
+        paginator.page_size = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        page = paginator.paginate_queryset(queryset, request)
+        return paginator.get_paginated_response(
+            ApplicationListSerializer(page, many=True).data
+        )
+
+
+class ApplicationDetailView(APIView):
+    permission_classes = (CanViewApplications,)
+
+    def get(self, request, pk):
+        application = get_object_or_404(_application_queryset(request), pk=pk)
+        application = (
+            Application.objects.filter(pk=application.pk)
+            .select_related(
+                "applicant",
+                "vacancy",
+                "vacancy__category",
+                "vacancy__branch",
+                "assigned_hr",
+            )
+            .prefetch_related(
+                "answers",
+                "media",
+                "status_history",
+                "review_history",
+            )
+            .first()
+        )
+        return Response(ApplicationDetailSerializer(application).data)
+
+
+class ApplicationStatusView(APIView):
+    permission_classes = (CanChangeApplications,)
+
+    def patch(self, request, pk):
+        application = get_object_or_404(_application_queryset(request), pk=pk)
+        new_status = str(request.data.get("hr_status", "")).strip()
+        history_id = set_application_hr_status(
+            application.pk,
+            new_status,
+            request.user,
+            str(request.data.get("comment", "")).strip(),
+        )
+        if history_id is None:
+            current = Application.objects.filter(pk=application.pk).first()
+            if current is None or current.hr_status != new_status:
+                return Response(
+                    {"detail": "Holatni o'zgartirib bo'lmadi."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        return Response(
+            {
+                "id": application.pk,
+                "hr_status": new_status,
+                "history_id": history_id,
+            }
+        )
+
+
+class ApplicationReviewStatusView(APIView):
+    permission_classes = (CanChangeApplications,)
+
+    def patch(self, request, pk):
+        application = get_object_or_404(_application_queryset(request), pk=pk)
+        new_status = str(request.data.get("review_status", "")).strip()
+        history_id = set_application_review_status(
+            application.pk,
+            new_status,
+            request.user,
+        )
+        if history_id is None:
+            return Response(
+                {"detail": "Ko‘rib chiqish holatini o‘zgartirib bo‘lmadi."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {
+                "id": application.pk,
+                "review_status": new_status,
+                "history_id": history_id,
+            }
+        )
+
+
+class WebApplicationSubmitView(APIView):
+    authentication_classes = ()
+    permission_classes = ()
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "web_submission"
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        serializer = WebApplicationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            application = submit_web_application(**serializer.validated_data)
+        except ValueError:
+            return Response(
+                {"detail": "Vakansiya mavjud emas."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {"id": application.pk, "source": application.source},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ApplicationMediaView(APIView):
+    permission_classes = (CanViewApplications,)
+
+    def get(self, request, application_id, media_id):
+        application = get_object_or_404(
+            _application_queryset(request),
+            pk=application_id,
+        )
+        try:
+            media, file_object = read_application_media(media_id, application.pk)
+        except MediaStorageError:
+            return Response(
+                {"detail": "Media xizmatida vaqtinchalik xatolik."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if media is None or file_object is None:
+            return Response(
+                {"detail": "Media topilmadi."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        preview = media.content_type.startswith(("image/", "video/"))
+        response = FileResponse(
+            file_object,
+            as_attachment=not preview,
+            filename=media.original_filename,
+            content_type=media.content_type,
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class VacancyViewSet(viewsets.ModelViewSet):
+    serializer_class = VacancySerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("title", "slug", "category__name", "branch__name")
+    ordering_fields = ("title", "created_at", "updated_at")
+
+    def get_queryset(self):
+        return (
+            Vacancy.objects.filter(deleted_at__isnull=True)
+            .select_related("category", "branch", "department")
+            .prefetch_related("questions")
+        )
+
+    def perform_create(self, serializer):
+        base_slug = slugify(serializer.validated_data["title"]) or "vacancy"
+        slug = base_slug
+        suffix = 2
+        while Vacancy.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{suffix}"
+            suffix += 1
+        serializer.save(
+            slug=slug,
+            created_by=self.request.user,
+            updated_by=self.request.user,
+        )
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+
+class VacancyQuestionViewSet(viewsets.ModelViewSet):
+    serializer_class = VacancyQuestionSerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+
+    def get_queryset(self):
+        return VacancyQuestion.objects.filter(vacancy_id=self.kwargs["vacancy_pk"])
+
+    def perform_create(self, serializer):
+        vacancy = get_object_or_404(Vacancy, pk=self.kwargs["vacancy_pk"])
+        serializer.save(vacancy=vacancy)
+
+
+@api_view(["GET"])
+@permission_classes([CanViewOrAddVacancies])
+def vacancy_categories(request):
+    categories = VacancyCategory.objects.filter(is_active=True).order_by("name")
+    return Response(
+        [
+            {"id": category.pk, "name": category.name}
+            for category in categories
+        ]
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanViewOrAddVacancies])
+def vacancy_branches(request):
+    branches = Branch.objects.filter(is_active=True).order_by("name")
+    return Response(
+        [
+            {"id": branch.pk, "name": branch.name}
+            for branch in branches
+        ]
+    )
+
+
+class InternshipApplicationListView(ApplicationListView):
+    def get(self, request):
+        queryset = _application_queryset(request).filter(
+            status=Application.Status.SUBMITTED,
+            vacancy__category__slug="internship",
+        )
+        paginator = PageNumberPagination()
+        paginator.page_size = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        page = paginator.paginate_queryset(queryset.order_by("-submitted_at", "-id"), request)
+        return paginator.get_paginated_response(
+            ApplicationListSerializer(page, many=True).data
+        )
+
+
+class InternshipDirectionListView(APIView):
+    permission_classes = (CanViewVacancies,)
+
+    def get(self, request):
+        directions = Vacancy.objects.filter(
+            category__slug="internship",
+            is_active=True,
+            deleted_at__isnull=True,
+        ).select_related("category", "branch")
+        return Response(
+            [
+                {
+                    "id": direction.pk,
+                    "title": direction.title,
+                    "branch": direction.branch.name if direction.branch else "",
+                }
+                for direction in directions
+            ]
+        )
+
+
+class CandidateViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = CandidateSerializer
+    permission_classes = (CanViewApplications,)
+
+    def get_queryset(self):
+        queryset = Applicant.objects.annotate(
+            application_count=Count("applications", distinct=True)
+        )
+        if not is_platform_owner(self.request.user):
+            queryset = queryset.filter(
+                applications__assigned_hr=self.request.user
+            )
+        return queryset.distinct().order_by("-updated_at")
+
+
+class EmployeeViewSet(viewsets.ModelViewSet):
+    permission_classes = (IsOwner,)
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("username", "email", "first_name", "last_name")
+    ordering_fields = ("username", "is_active", "date_joined")
+
+    def get_queryset(self):
+        queryset = (
+            User.objects.filter(is_superuser=False)
+            .select_related("employee_profile", "employee_profile__branch", "employee_profile__department")
+            .order_by("username")
+        )
+        status = self.request.query_params.get("status")
+        if status == "active":
+            queryset = queryset.filter(is_active=True)
+        elif status == "inactive":
+            queryset = queryset.filter(is_active=False)
+        return queryset
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return EmployeeCreateSerializer
+        return EmployeeSerializer
+
+    def perform_create(self, serializer):
+        employee = serializer.save()
+        AuditLog.objects.create(
+            actor=self.request.user,
+            action="employee_created",
+            object_type="User",
+            object_id=str(employee.pk),
+            description="HR employee account created.",
+        )
+
+    def perform_update(self, serializer):
+        employee = serializer.save()
+        AuditLog.objects.create(
+            actor=self.request.user,
+            action="employee_profile_updated",
+            object_type="User",
+            object_id=str(employee.pk),
+            description="Employee profile, organization assignment or account status updated.",
+        )
+
+    def perform_destroy(self, instance):
+        instance.is_active = False
+        instance.save(update_fields=("is_active",))
+        AuditLog.objects.create(
+            actor=self.request.user,
+            action="employee_deactivated",
+            object_type="User",
+            object_id=str(instance.pk),
+            description="HR employee account deactivated.",
+        )
+
+
+@api_view(["GET"])
+@permission_classes([IsOwner])
+def employee_branches(request):
+    branches = Branch.objects.filter(is_active=True).order_by("name")
+    return Response(
+        [{"id": branch.pk, "name": branch.name} for branch in branches]
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsOwner])
+def employee_departments(request):
+    branch_id = request.query_params.get("branch")
+    departments = Department.objects.filter(is_active=True)
+    if branch_id:
+        departments = departments.filter(branch_id=branch_id)
+    departments = departments.select_related("branch").order_by("branch__name", "name")
+    return Response(
+        [
+            {
+                "id": department.pk,
+                "name": department.name,
+                "branch_id": department.branch_id,
+                "branch": department.branch.name,
+            }
+            for department in departments
+        ]
+    )
+
+
+class PermissionViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = PermissionSerializer
+    permission_classes = (IsOwner,)
+    queryset = Permission.objects.select_related("content_type").order_by(
+        "content_type__app_label",
+        "codename",
+    )
+
+
+class EmployeePermissionView(APIView):
+    permission_classes = (IsOwner,)
+
+    def get(self, request, pk):
+        employee = get_object_or_404(User, pk=pk, is_superuser=False)
+        return Response(
+            PermissionSerializer(employee.user_permissions.all(), many=True).data
+        )
+
+    def put(self, request, pk):
+        employee = get_object_or_404(User, pk=pk, is_superuser=False)
+        permission_ids = request.data.get("permission_ids", [])
+        permissions = Permission.objects.filter(pk__in=permission_ids)
+        employee.user_permissions.set(permissions)
+        AuditLog.objects.create(
+            actor=request.user,
+            action="permissions_updated",
+            object_type="User",
+            object_id=str(employee.pk),
+            description="Xodim ruxsatlari yangilandi.",
+        )
+        return Response(
+            PermissionSerializer(permissions, many=True).data
+        )
+
+
+class NotificationListView(APIView):
+    permission_classes = (IsOwner,)
+
+    def get(self, request):
+        queryset = ApplicationNotificationDelivery.objects.select_related(
+            "application"
+        ).order_by("-created_at")
+        return Response(
+            NotificationDeliverySerializer(queryset[:100], many=True).data
+        )
+
+
+class NotificationRetryView(APIView):
+    permission_classes = (IsOwner,)
+
+    def post(self, request, pk):
+        delivery = get_object_or_404(
+            ApplicationNotificationDelivery,
+            pk=pk,
+            status=ApplicationNotificationDelivery.Status.FAILED,
+            recipient_telegram_id__isnull=False,
+        )
+        delivery.status = ApplicationNotificationDelivery.Status.PENDING
+        delivery.attempt_count = 0
+        delivery.next_attempt_at = timezone.now()
+        delivery.last_attempt_at = None
+        delivery.sent_at = None
+        delivery.last_error_code = ""
+        delivery.save(
+            update_fields=(
+                "status",
+                "attempt_count",
+                "next_attempt_at",
+                "last_attempt_at",
+                "sent_at",
+                "last_error_code",
+                "updated_at",
+            )
+        )
+        AuditLog.objects.create(
+            actor=request.user,
+            action="notification_retry",
+            object_type="ApplicationNotificationDelivery",
+            object_id=str(delivery.pk),
+            description="Telegram xabarnoma qayta navbatga qo'yildi.",
+        )
+        return Response(NotificationDeliverySerializer(delivery).data)
+
+
+class InAppNotificationListView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        queryset = InAppNotification.objects.filter(
+            recipient=request.user
+        ).order_by("-created_at", "-id")
+        unread_count = queryset.filter(read_at__isnull=True).count()
+        paginator = PageNumberPagination()
+        paginator.page_size = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        page = paginator.paginate_queryset(queryset, request)
+        response = paginator.get_paginated_response(
+            InAppNotificationSerializer(page, many=True).data
+        )
+        response.data["unread_count"] = unread_count
+        return response
+
+
+class InAppNotificationReadView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, pk):
+        notification = get_object_or_404(
+            InAppNotification,
+            pk=pk,
+            recipient=request.user,
+        )
+        if notification.read_at is None:
+            notification.read_at = timezone.now()
+            notification.save(update_fields=("read_at",))
+        return Response(InAppNotificationSerializer(notification).data)
+
+
+class InAppNotificationReadAllView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        now = timezone.now()
+        updated = InAppNotification.objects.filter(
+            recipient=request.user,
+            read_at__isnull=True,
+        ).update(read_at=now)
+        return Response(
+            {
+                "updated": updated,
+                "unread_count": 0,
+            }
+        )
+
+
+class AuditListView(APIView):
+    permission_classes = (IsOwner,)
+
+    def get(self, request):
+        queryset = AuditLog.objects.select_related("actor").order_by("-created_at")
+        return Response(AuditLogSerializer(queryset[:200], many=True).data)
+
+
+class SettingsView(APIView):
+    permission_classes = (IsOwner,)
+
+    def get(self, request):
+        return Response(
+            {
+                "platform_url": settings.HR_WEB_PLATFORM_URL,
+                "timezone": settings.TIME_ZONE,
+                "environment": settings.DJANGO_ENV,
+            }
+        )
+
+
+class AnnouncementViewSet(viewsets.ModelViewSet):
+    serializer_class = AnnouncementSerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+    queryset = Announcement.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(
+            created_by_telegram_id=0,
+            created_by_username=self.request.user.username,
+        )
+

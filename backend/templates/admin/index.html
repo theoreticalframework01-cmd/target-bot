@@ -1,0 +1,55 @@
+{% extends "admin/index.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/hr_dashboard.css' %}">{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <section class="hr-dashboard">
+    <header>
+      <h1>HR boshqaruvi</h1>
+      <p>Vakansiyalar, arizalar, jamoalar va hisobotlarni bir joydan boshqaring.</p>
+    </header>
+    <div class="hr-dashboard__cards">
+      {% if perms.vacancies.view_vacancy %}
+      <a class="hr-dashboard__card" href="{% url 'admin:vacancies_vacancy_changelist' %}">
+        <strong>Vakansiyalar</strong><span>Vakansiyalar va anketa savollarini boshqaring</span>
+      </a>
+      {% endif %}
+      {% if perms.vacancies.view_vacancycategory %}
+      <a class="hr-dashboard__card" href="{% url 'admin:vacancies_vacancycategory_changelist' %}">
+        <strong>Kategoriyalar</strong><span>Vakansiya kategoriyalarini boshqaring</span>
+      </a>
+      {% endif %}
+      {% if perms.applications.view_application %}
+      <a class="hr-dashboard__card" href="{% url 'admin:applications_application_changelist' %}">
+        <strong>Arizalar</strong><span>Nomzodlar, javoblar va ariza holatlarini ko‘ring</span>
+      </a>
+      {% endif %}
+      {% if perms.organization.view_branch %}
+      <a class="hr-dashboard__card" href="{% url 'admin:organization_branch_changelist' %}">
+        <strong>Filiallar</strong><span>Filiallar va aloqa ma’lumotlarini boshqaring</span>
+      </a>
+      {% endif %}
+      {% if perms.organization.view_department %}
+      <a class="hr-dashboard__card" href="{% url 'admin:organization_department_changelist' %}">
+        <strong>Bo‘limlar</strong><span>Filiallar bo‘yicha bo‘limlarni boshqaring</span>
+      </a>
+      {% endif %}
+      {% if perms.auth.view_user %}
+      <a class="hr-dashboard__card" href="{% url 'admin:auth_user_changelist' %}">
+        <strong>Admin foydalanuvchilar</strong><span>Adminlar va ruxsatlarni boshqaring</span>
+      </a>
+      {% endif %}
+      {% if perms.applications.view_application or perms.vacancies.view_vacancy or perms.organization.view_branch or perms.organization.view_department %}
+      <a class="hr-dashboard__card" href="{% url 'reports' %}">
+        <strong>Hisobotlar</strong><span>Vakansiya va arizalar bo‘yicha jamlanma</span>
+      </a>
+      {% endif %}
+    </div>
+  </section>
+  {% if app_list %}
+    {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+  {% endif %}
+</div>
+{% endblock %}

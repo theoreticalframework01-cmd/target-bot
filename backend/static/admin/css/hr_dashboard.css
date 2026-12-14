@@ -1,0 +1,73 @@
+.hr-dashboard {
+  margin-bottom: 2rem;
+}
+
+.hr-dashboard > header {
+  margin: 0 0 1.5rem;
+}
+
+.hr-dashboard > header h1 {
+  margin-bottom: 0.35rem;
+}
+
+.hr-dashboard > header p {
+  color: var(--body-quiet-color);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.hr-dashboard__cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 2rem;
+}
+
+.hr-dashboard__card {
+  background: var(--body-bg);
+  border: 1px solid var(--hairline-color);
+  border-radius: 0.5rem;
+  color: var(--body-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 6rem;
+  padding: 1.1rem;
+  text-decoration: none;
+}
+
+a.hr-dashboard__card:hover {
+  border-color: var(--link-fg);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 8%);
+}
+
+.hr-dashboard__card strong {
+  color: var(--link-fg);
+  font-size: 1.1rem;
+}
+
+.hr-dashboard__card span {
+  color: var(--body-quiet-color);
+}
+
+.hr-reports__table-wrap {
+  overflow-x: auto;
+}
+
+.hr-reports__table {
+  border-collapse: collapse;
+  min-width: 20rem;
+  width: 100%;
+}
+
+.hr-reports__table th,
+.hr-reports__table td {
+  border-bottom: 1px solid var(--hairline-color);
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.hr-reports__table th:last-child,
+.hr-reports__table td:last-child {
+  text-align: right;
+}

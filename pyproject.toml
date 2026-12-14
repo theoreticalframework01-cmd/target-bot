@@ -1,0 +1,24 @@
+[project]
+name = "recruitment-platform"
+version = "0.1.0"
+description = "Telegram recruitment bot and Django backend scaffold"
+requires-python = ">=3.10"
+dependencies = [
+    "Django>=5.2,<6.0",
+    "djangorestframework>=3.16,<4.0",
+    "aiogram>=3.0,<4.0",
+    "python-dotenv>=1.0,<2.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "gunicorn>=23.0,<24.0",
+    "whitenoise>=6.9,<7.0",
+]
+
+[project.optional-dependencies]
+s3 = [
+    "django-storages[s3]>=1.14,<2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bot*", "backend*"]
+namespaces = true

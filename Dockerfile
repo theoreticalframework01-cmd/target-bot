@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+COPY backend/ backend/
+COPY bot/ bot/
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir .
+
+RUN addgroup --system app \
+    && adduser --system --ingroup app app \
+    && mkdir -p /app/media /app/backend/staticfiles \
+    && chown -R app:app /app/media /app/backend/staticfiles
+
+USER app
+WORKDIR /app/backend
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-", "--error-logfile", "-"]

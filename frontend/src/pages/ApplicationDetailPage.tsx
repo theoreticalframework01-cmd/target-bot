@@ -1,0 +1,551 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  FileText,
+  PencilLine,
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import {
+  ApiError,
+  changeApplicationStatus,
+  changeApplicationReviewStatus,
+  getApplication,
+  type ApplicationAnswer,
+  type ApplicationDetail,
+  type ApplicationMedia,
+  type ApplicationStatusHistory,
+  type ApplicationReviewHistory,
+} from '../api/client'
+import { ApplicationStatusBadge } from '../components/ApplicationStatusBadge'
+import { ApplicationReviewBadge } from '../components/ApplicationReviewBadge'
+import { ApplicationReviewActions } from '../components/ApplicationReviewActions'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+
+const statusLabels: Record<string, string> = {
+  new: 'Yangi',
+  reviewing: 'Ko‘rib chiqilmoqda',
+  shortlisted: 'Saralangan',
+  interview: 'Suhbat',
+  accepted: 'Qabul qilingan',
+  rejected: 'Rad etilgan',
+}
+
+const reviewStatusLabels: Record<string, string> = {
+  new: 'Yangi',
+  reviewed: 'Ko‘rib chiqildi',
+  deferred: 'Keyinroq',
+  not_reviewed: 'Ko‘rib chiqilmadi',
+}
+
+function formatDate(value: string): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('uz-UZ', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+}
+
+function formatAnswer(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  try {
+    return JSON.stringify(value, null, 2)
+  } catch {
+    return String(value)
+  }
+}
+
+function isMediaPreview(media: ApplicationMedia): boolean {
+  return (
+    media.content_type.startsWith('image/') ||
+    media.content_type.startsWith('video/')
+  )
+}
+
+function ApplicantInfo({ application }: { application: ApplicationDetail }) {
+  const applicant = application.applicant
+  const fullName =
+    [applicant.first_name, applicant.last_name].filter(Boolean).join(' ') ||
+    applicant.username ||
+    '—'
+
+  return (
+    <section className="application-detail-card">
+      <h2>Nomzod ma’lumotlari</h2>
+      <dl>
+        <div>
+          <dt>F.I.Sh.</dt>
+          <dd>{fullName}</dd>
+        </div>
+        <div>
+          <dt>Telegram username</dt>
+          <dd>{applicant.username || '—'}</dd>
+        </div>
+        <div>
+          <dt>Telegram ID</dt>
+          <dd>{applicant.telegram_user_id ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Web identifikatori</dt>
+          <dd>{applicant.web_identifier ?? '—'}</dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+function ApplicationInfo({ application }: { application: ApplicationDetail }) {
+  return (
+    <section className="application-detail-card">
+      <h2>Ariza ma’lumotlari</h2>
+      <dl>
+        <div>
+          <dt>Ariza ID</dt>
+          <dd>#{application.id}</dd>
+        </div>
+        <div>
+          <dt>Vakansiya</dt>
+          <dd>{application.vacancy_title}</dd>
+        </div>
+        <div>
+          <dt>Kategoriya</dt>
+          <dd>{application.category || '—'}</dd>
+        </div>
+        <div>
+          <dt>Filial</dt>
+          <dd>{application.branch || '—'}</dd>
+        </div>
+        <div>
+          <dt>Yuborilgan sana</dt>
+          <dd>{formatDate(application.submitted_at)}</dd>
+        </div>
+        <div>
+          <dt>Manba</dt>
+          <dd>{application.source === 'web' ? 'Web platformasi' : 'Telegram'}</dd>
+        </div>
+        <div>
+          <dt>Holat</dt>
+          <dd>
+            <ApplicationStatusBadge status={application.hr_status} />
+          </dd>
+        </div>
+        <div>
+          <dt>Ko‘rib chiqish holati</dt>
+          <dd>
+            <ApplicationReviewBadge status={application.review_status} />
+          </dd>
+        </div>
+        <div>
+          <dt>Mas’ul HR</dt>
+          <dd>{application.assigned_hr || '—'}</dd>
+        </div>
+        <div>
+          <dt>Til</dt>
+          <dd>{application.language || '—'}</dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+function Answers({ answers }: { answers: ApplicationAnswer[] }) {
+  return (
+    <section className="application-detail-card application-detail-card--wide">
+      <h2>Savol-javoblar</h2>
+      {answers.length === 0 ? (
+        <p className="application-detail-card__empty">Javoblar mavjud emas.</p>
+      ) : (
+        <div className="application-answers">
+          {answers.map((answer) => (
+            <article key={answer.id}>
+              <div>
+                <strong>{answer.question_text}</strong>
+                <span>
+                  {answer.section} · {answer.question_type}
+                  {answer.is_skipped ? ' · O‘tkazib yuborilgan' : ''}
+                </span>
+              </div>
+              <pre>{formatAnswer(answer.answer_data)}</pre>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function MediaFiles({ media }: { media: ApplicationMedia[] }) {
+  return (
+    <section className="application-detail-card application-detail-card--wide">
+      <h2>Yuklangan fayllar</h2>
+      {media.length === 0 ? (
+        <p className="application-detail-card__empty">Fayllar mavjud emas.</p>
+      ) : (
+        <div className="application-media-list">
+          {media.map((item) => (
+            <a
+              key={item.id}
+              href={item.download_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {isMediaPreview(item) ? (
+                <ExternalLink size={20} />
+              ) : (
+                <Download size={20} />
+              )}
+              <span>
+                <strong>{item.original_filename}</strong>
+                <small>
+                  {item.media_type} · {(item.file_size / 1024).toFixed(1)} KB
+                </small>
+              </span>
+              {isMediaPreview(item) ? 'Ko‘rish' : 'Yuklab olish'}
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function StatusHistory({
+  history,
+}: {
+  history: ApplicationStatusHistory[]
+}) {
+  return (
+    <section className="application-detail-card application-detail-card--wide">
+      <h2>Holat tarixi</h2>
+      {history.length === 0 ? (
+        <p className="application-detail-card__empty">Holat o‘zgarishlari yo‘q.</p>
+      ) : (
+        <div className="application-history">
+          {history.map((item) => (
+            <article key={item.id}>
+              <FileText size={18} />
+              <div>
+                <strong>
+                  {statusLabels[item.old_status] ?? item.old_status} →{' '}
+                  {statusLabels[item.new_status] ?? item.new_status}
+                </strong>
+                <span>
+                  {item.changed_by || '—'} · {formatDate(item.changed_at)}
+                </span>
+                {item.comment && <p>{item.comment}</p>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ReviewHistory({
+  history,
+}: {
+  history: ApplicationReviewHistory[]
+}) {
+  return (
+    <section className="application-detail-card application-detail-card--wide">
+      <h2>Ko‘rib chiqish tarixi</h2>
+      {history.length === 0 ? (
+        <p className="application-detail-card__empty">
+          Ko‘rib chiqish o‘zgarishlari yo‘q.
+        </p>
+      ) : (
+        <div className="application-history">
+          {history.map((item) => (
+            <article key={item.id}>
+              <FileText size={18} />
+              <div>
+                <strong>
+                  {reviewStatusLabels[item.old_status] ?? item.old_status} →{' '}
+                  {reviewStatusLabels[item.new_status] ?? item.new_status}
+                </strong>
+                <span>
+                  {item.changed_by || '—'} · {formatDate(item.changed_at)}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+type ApplicationDetailPageProps = {
+  canChangeStatus: boolean
+}
+
+export function ApplicationDetailPage({
+  canChangeStatus,
+}: ApplicationDetailPageProps) {
+  const { id } = useParams()
+  const applicationId = Number(id)
+  const [application, setApplication] = useState<ApplicationDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
+  const [selectedStatus, setSelectedStatus] = useState('')
+  const [statusComment, setStatusComment] = useState('')
+  const [actionBusy, setActionBusy] = useState(false)
+  const actionInProgress = useRef(false)
+  const [actionFeedback, setActionFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      setApplication(await getApplication(applicationId))
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError
+          ? reason.message
+          : 'Ariza ma’lumotlarini yuklab bo‘lmadi.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [applicationId])
+
+  useEffect(() => {
+    if (!Number.isInteger(applicationId) || applicationId < 1) {
+      return
+    }
+    let active = true
+    getApplication(applicationId)
+      .then((nextApplication) => {
+        if (active) setApplication(nextApplication)
+      })
+      .catch((reason) => {
+        if (!active) return
+        setError(
+          reason instanceof ApiError
+            ? reason.message
+            : 'Ariza ma’lumotlarini yuklab bo‘lmadi.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [applicationId])
+
+  const invalidId =
+    !Number.isInteger(applicationId) || applicationId < 1
+
+  const openStatusDialog = () => {
+    if (!application) return
+    setSelectedStatus(application.hr_status)
+    setStatusComment('')
+    setActionFeedback(null)
+    setStatusDialogOpen(true)
+  }
+
+  const confirmStatusChange = async () => {
+    if (
+      !application ||
+      !selectedStatus ||
+      actionInProgress.current
+    ) {
+      return
+    }
+    actionInProgress.current = true
+    setActionBusy(true)
+    setActionFeedback(null)
+    try {
+      await changeApplicationStatus(
+        application.id,
+        selectedStatus,
+        statusComment,
+      )
+      setStatusDialogOpen(false)
+      setApplication(null)
+      setLoading(true)
+      await load()
+      setActionFeedback({
+        type: 'success',
+        message: 'Ariza holati yangilandi.',
+      })
+    } catch (reason) {
+      setActionFeedback({
+        type: 'error',
+        message:
+          reason instanceof ApiError
+            ? reason.message
+            : 'Ariza holatini o‘zgartirib bo‘lmadi.',
+      })
+    } finally {
+      actionInProgress.current = false
+      setActionBusy(false)
+    }
+  }
+
+  const changeReviewStatus = async (reviewStatus: string) => {
+    if (!application || actionInProgress.current) return
+    actionInProgress.current = true
+    setActionBusy(true)
+    setActionFeedback(null)
+    try {
+      await changeApplicationReviewStatus(application.id, reviewStatus)
+      setApplication((current) =>
+        current ? { ...current, review_status: reviewStatus } : current,
+      )
+      await load()
+      setActionFeedback({
+        type: 'success',
+        message: 'Ko‘rib chiqish holati yangilandi.',
+      })
+    } catch (reason) {
+      setActionFeedback({
+        type: 'error',
+        message:
+          reason instanceof ApiError
+            ? reason.message
+            : 'Ko‘rib chiqish holatini o‘zgartirib bo‘lmadi.',
+      })
+    } finally {
+      actionInProgress.current = false
+      setActionBusy(false)
+    }
+  }
+
+  return (
+    <section className="application-detail-page">
+      <Link className="application-detail-page__back" to="/applications">
+        <ArrowLeft size={18} />
+        Arizalar ro‘yxatiga qaytish
+      </Link>
+
+      {invalidId && (
+        <div className="application-detail-page__state application-detail-page__state--error">
+          <strong>Ariza identifikatori noto‘g‘ri.</strong>
+        </div>
+      )}
+      {!invalidId && loading && (
+        <div className="application-detail-page__state">
+          Ariza ma’lumotlari yuklanmoqda...
+        </div>
+      )}
+      {!invalidId && !loading && error && (
+        <div className="application-detail-page__state application-detail-page__state--error">
+          <strong>{error}</strong>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true)
+              setError('')
+              void load()
+            }}
+          >
+            Qayta urinish
+          </button>
+        </div>
+      )}
+      {!invalidId && !loading && !error && application && (
+        <>
+          <div className="application-detail-page__heading">
+            <div>
+              <h1>Ariza #{application.id}</h1>
+              <p>{application.candidate_name}</p>
+            </div>
+            <div className="application-detail-page__heading-actions">
+              <ApplicationStatusBadge status={application.hr_status} />
+              {canChangeStatus && (
+                <button
+                  type="button"
+                  className="application-decision-button"
+                  onClick={openStatusDialog}
+                >
+                  <PencilLine size={17} />
+                  Ishga qabul qilish qarorini o‘zgartirish
+                </button>
+              )}
+            </div>
+          </div>
+          {actionFeedback && (
+            <div
+              className={`application-action-feedback application-action-feedback--${actionFeedback.type}`}
+            >
+              {actionFeedback.message}
+            </div>
+          )}
+          {canChangeStatus && (
+            <section className="application-detail-card application-detail-card--wide">
+              <h2>Arizani ko‘rib chiqish</h2>
+              <ApplicationReviewActions
+                status={application.review_status}
+                busy={actionBusy}
+                onAction={(reviewStatus) => void changeReviewStatus(reviewStatus)}
+              />
+            </section>
+          )}
+          <div className="application-detail-grid">
+            <ApplicantInfo application={application} />
+            <ApplicationInfo application={application} />
+          </div>
+          <Answers answers={application.answers} />
+          <MediaFiles media={application.media} />
+          <StatusHistory history={application.status_history} />
+          <ReviewHistory history={application.review_history} />
+          <section className="application-detail-card application-detail-card--wide">
+            <h2>Ishga qabul qilish qarori</h2>
+            <p className="application-detail-card__empty">
+              Rekrutment qarori ko‘rib chiqish holatidan alohida boshqariladi.
+            </p>
+          </section>
+          <ConfirmDialog
+            open={statusDialogOpen}
+            title="Ariza holatini o‘zgartirish"
+            description="Tanlangan holat ariza tarixi va audit jurnaliga yoziladi."
+            confirmLabel="Holatni saqlash"
+            busy={actionBusy}
+            onCancel={() => setStatusDialogOpen(false)}
+            onConfirm={() => void confirmStatusChange()}
+          >
+            <div className="application-status-form">
+              <label>
+                <span>Yangi holat</span>
+                <select
+                  value={selectedStatus}
+                  onChange={(event) => setSelectedStatus(event.target.value)}
+                  disabled={actionBusy}
+                >
+                  {Object.entries(statusLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Izoh</span>
+                <textarea
+                  value={statusComment}
+                  onChange={(event) => setStatusComment(event.target.value)}
+                  disabled={actionBusy}
+                  placeholder="Holat o‘zgarishi uchun izoh..."
+                />
+              </label>
+            </div>
+          </ConfirmDialog>
+        </>
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/hr_dashboard.css' %}">{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">Bosh sahifa</a> &rsaquo; Hisobotlar
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="hr-dashboard hr-reports">
+  <header>
+  <h1>Hisobotlar</h1>
+  <p>Joriy ko‘rsatkichlar. Arxivlangan vakansiyalar hisobga olinmagan.</p>
+  </header>
+  <div class="hr-dashboard__cards">
+  {% if show_vacancy_reports %}
+    {% for row in vacancy_counts %}
+    <article class="hr-dashboard__card">
+    <strong>{{ row.count }}</strong><span>{{ row.label }} vakansiya</span>
+    </article>
+    {% endfor %}
+  {% endif %}
+  {% if show_application_reports %}
+    {% for row in application_counts %}
+    <article class="hr-dashboard__card">
+    <strong>{{ row.count }}</strong><span>{{ row.label }} ariza</span>
+    </article>
+    {% endfor %}
+  {% endif %}
+  {% if show_branch_count %}
+    <article class="hr-dashboard__card">
+    <strong>{{ branch_count }}</strong><span>Filial</span>
+    </article>
+  {% endif %}
+  {% if show_department_count %}
+    <article class="hr-dashboard__card">
+    <strong>{{ department_count }}</strong><span>Bo‘lim</span>
+    </article>
+  {% endif %}
+  </div>
+{% if show_application_reports %}
+<h2>Arizalar holati</h2>
+  <div class="hr-reports__table-wrap">
+    <table class="hr-reports__table">
+    <thead><tr><th>HR holati</th><th>Arizalar</th></tr></thead>
+      <tbody>
+        {% for row in hr_status_counts %}
+        <tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>
+        {% empty %}
+      <tr><td colspan="2">Hozircha ariza ma’lumoti yo‘q.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+</section>
+{% endblock %}

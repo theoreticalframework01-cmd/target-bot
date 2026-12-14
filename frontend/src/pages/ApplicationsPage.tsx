@@ -1,0 +1,205 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Search } from 'lucide-react'
+import {
+  ApiError,
+  getApplications,
+  type ApplicationFilters,
+  type ApplicationRow,
+  type PaginatedResponse,
+} from '../api/client'
+import { ApplicationTable } from '../components/ApplicationTable'
+
+const statusOptions = [
+  { value: '', label: 'Barcha holatlar' },
+  { value: 'new', label: 'Yangi' },
+  { value: 'reviewing', label: 'Ko‘rib chiqilmoqda' },
+  { value: 'shortlisted', label: 'Saralangan' },
+  { value: 'interview', label: 'Suhbat' },
+  { value: 'accepted', label: 'Qabul qilingan' },
+  { value: 'rejected', label: 'Rad etilgan' },
+]
+
+const reviewStatusOptions = [
+  { value: '', label: 'Barcha ko‘rib chiqish holatlar' },
+  { value: 'new', label: 'Yangi' },
+  { value: 'reviewed', label: 'Ko‘rib chiqildi' },
+  { value: 'deferred', label: 'Keyinroq' },
+  { value: 'not_reviewed', label: 'Ko‘rib chiqilmadi' },
+]
+
+export function ApplicationsPage() {
+  const [data, setData] = useState<PaginatedResponse<ApplicationRow> | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [reviewStatus, setReviewStatus] = useState('')
+  const [vacancy, setVacancy] = useState('')
+  const [submittedFilters, setSubmittedFilters] = useState<ApplicationFilters>({})
+
+  const load = async (nextPage: number, filters: ApplicationFilters) => {
+    try {
+      setData(await getApplications({ ...filters, page: nextPage }))
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError
+          ? reason.message
+          : 'Arizalarni yuklab bo‘lmadi.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    getApplications({ ...submittedFilters, page })
+      .then((nextData) => {
+        if (active) setData(nextData)
+      })
+      .catch((reason) => {
+        if (!active) return
+        setError(
+          reason instanceof ApiError
+            ? reason.message
+            : 'Arizalarni yuklab bo‘lmadi.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [page, submittedFilters])
+
+  const submitFilters = (event: FormEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    setPage(1)
+    setSubmittedFilters({
+      search,
+      hr_status: status,
+      review_status: reviewStatus,
+      vacancy,
+    })
+  }
+
+  const retry = () => {
+    setLoading(true)
+    setError('')
+    void load(page, submittedFilters)
+  }
+
+  const totalPages = data ? Math.max(1, Math.ceil(data.count / 20)) : 1
+
+  return (
+    <section className="applications-page">
+      <div className="module-page__heading">
+        <h1>Arizalar</h1>
+        <p>Ruxsat berilgan arizalar ro‘yxati.</p>
+      </div>
+
+      <form className="applications-filters" onSubmit={submitFilters}>
+        <label className="applications-filters__search">
+          <Search size={18} />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Nomzod, vakansiya yoki filial..."
+            aria-label="Arizalarni qidirish"
+          />
+        </label>
+        <label>
+          <span>Ko‘rib chiqish holati</span>
+          <select
+            value={reviewStatus}
+            onChange={(event) => setReviewStatus(event.target.value)}
+          >
+            {reviewStatusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Holat</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            {statusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Vakansiya ID</span>
+          <input
+            value={vacancy}
+            onChange={(event) => setVacancy(event.target.value)}
+            inputMode="numeric"
+            placeholder="Masalan: 12"
+          />
+        </label>
+        <button type="submit">Qidirish</button>
+      </form>
+
+      <div className="applications-page__panel">
+        {loading && (
+          <div className="module-page__state">Arizalar yuklanmoqda...</div>
+        )}
+        {!loading && error && (
+          <div className="module-page__state module-page__state--error">
+            <strong>{error}</strong>
+            <button type="button" onClick={retry}>
+              Qayta urinish
+            </button>
+          </div>
+        )}
+        {!loading && !error && data && data.results.length === 0 && (
+          <div className="module-page__state">
+            <strong>Arizalar yo‘q</strong>
+            <span>Tanlangan filterlar bo‘yicha arizalar topilmadi.</span>
+          </div>
+        )}
+        {!loading && !error && data && data.results.length > 0 && (
+          <>
+            <ApplicationTable applications={data.results} />
+            <div className="applications-pagination">
+              <span>
+                {data.count} ta ariza · {page}/{totalPages}-sahifa
+              </span>
+              <div>
+                <button
+                  type="button"
+                  disabled={!data.previous}
+                  onClick={() => {
+                    setLoading(true)
+                    setError('')
+                    setPage((current) => Math.max(1, current - 1))
+                  }}
+                >
+                  Oldingi
+                </button>
+                <button
+                  type="button"
+                  disabled={!data.next}
+                  onClick={() => {
+                    setLoading(true)
+                    setError('')
+                    setPage((current) => current + 1)
+                  }}
+                >
+                  Keyingi
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
