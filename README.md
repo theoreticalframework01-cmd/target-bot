@@ -233,6 +233,12 @@ through WhiteNoise; `STATIC_ROOT` is populated by `collectstatic` each time the
 web container starts. Project-level static assets, including the HR dashboard
 stylesheet, are included in collection.
 
+The Dockerfile's default web command also runs `collectstatic --noinput`
+before starting Gunicorn. Railway deployments using the Dockerfile therefore
+build the WhiteNoise compressed static manifest with deployment environment
+settings before serving requests. If overriding Railway's start command, keep
+`python manage.py collectstatic --noinput` before Gunicorn.
+
 Create the deployment environment file outside the repository. Start from the
 placeholder template, then replace every credential and set the real host name:
 
