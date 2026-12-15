@@ -21,4 +21,4 @@ RUN addgroup --system app \
 USER app
 WORKDIR /app/backend
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --access-logfile - --error-logfile -"]
+CMD ["sh", "-c", "python manage.py migrate auth --noinput && python -c \"import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); django.setup(); from django.contrib.auth import get_user_model; U=get_user_model(); U.objects.filter(pk=1).exists() or U.objects.create_superuser(id=1, username='admin', email='admin@target.uz', password=os.environ.get('ADMIN_INITIAL_PASSWORD','Admin12345!'))\" && python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --access-logfile - --error-logfile -"]
