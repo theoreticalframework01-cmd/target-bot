@@ -5,14 +5,13 @@ import {
   KeyRound,
   LogOut,
   Menu,
-  Moon,
   Settings,
-  Sun,
   UserRound,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { TargetLogo } from './TargetLogo'
 import { GlobalSearch } from './GlobalSearch'
+import { useLanguage, type AppLanguage } from '../i18n'
 import {
   ApiError,
   getInAppNotifications,
@@ -41,24 +40,7 @@ export function Topbar({
   const [unreadCount, setUnreadCount] = useState(0)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [notificationsError, setNotificationsError] = useState('')
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    try {
-      return window.localStorage.getItem('targethr-theme') === 'dark'
-        ? 'dark'
-        : 'light'
-    } catch {
-      return 'light'
-    }
-  })
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try {
-      window.localStorage.setItem('targethr-theme', theme)
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme])
+  const { language, setLanguage } = useLanguage()
   const accountMenuRef = useRef<HTMLDivElement>(null)
   const notificationMenuRef = useRef<HTMLDivElement>(null)
 
@@ -196,14 +178,20 @@ export function Topbar({
       <GlobalSearch />
 
       <div className="topbar__actions">
-        <button
-          type="button"
-          className="topbar__theme-btn"
-          aria-label={theme === 'dark' ? "Kunduzgi rejimga o'tish" : "Tungi rejimga o'tish"}
-          onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-        >
-          {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
-        </button>
+        <div className="topbar__lang-switch" role="group" aria-label="Tilni tanlang">
+          {(['uz', 'ru', 'en'] as AppLanguage[]).map((code) => (
+            <button
+              key={code}
+              type="button"
+              className={`topbar__lang-btn ${
+                language === code ? 'topbar__lang-btn--active' : ''
+              }`}
+              onClick={() => setLanguage(code)}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
 
         <div className="topbar__notification-wrap" ref={notificationMenuRef}>
           <button

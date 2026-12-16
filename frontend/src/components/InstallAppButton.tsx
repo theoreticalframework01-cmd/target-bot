@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download, RefreshCw, Share, Smartphone, X } from 'lucide-react'
+import { useLanguage } from '../i18n'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -7,6 +8,7 @@ type BeforeInstallPromptEvent = Event & {
 }
 
 export function InstallAppButton() {
+  const { t } = useLanguage()
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -80,7 +82,7 @@ export function InstallAppButton() {
           disabled={updating}
         >
           <RefreshCw size={15} className={updating ? 'spin-icon' : ''} />
-          <span>{updating ? 'Yangilanmoqda...' : 'Yangilash'}</span>
+          <span>{updating ? t('btn_refreshing') : t('btn_refresh')}</span>
         </button>
 
         {!isInstalled && (
@@ -90,7 +92,7 @@ export function InstallAppButton() {
             onClick={() => void handleInstallClick()}
           >
             <Download size={15} />
-            <span>O'rnatish</span>
+            <span>{t('btn_install')}</span>
           </button>
         )}
       </div>

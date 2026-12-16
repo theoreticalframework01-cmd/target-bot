@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { Eye, EyeOff, LockKeyhole, LogIn } from 'lucide-react'
 import { ApiError, login } from '../api/client'
 import { TargetLogo } from '../components/TargetLogo'
+import { useLanguage, type AppLanguage } from '../i18n'
 
 type LoginProps = {
   onLogin: () => void
 }
 
 export function Login({ onLogin }: LoginProps) {
+  const { language, setLanguage, t } = useLanguage()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -39,16 +41,32 @@ export function Login({ onLogin }: LoginProps) {
         <div className="login-card__brand">
           <TargetLogo />
         </div>
+        <div className="login-lang-row">
+          <div className="topbar__lang-switch" role="group" aria-label="Tilni tanlang">
+            {(['uz', 'ru', 'en'] as AppLanguage[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`topbar__lang-btn ${
+                  language === code ? 'topbar__lang-btn--active' : ''
+                }`}
+                onClick={() => setLanguage(code)}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="login-card__heading">
           <div className="login-card__icon">
             <LockKeyhole size={22} />
           </div>
-          <h1>Tizimga kirish</h1>
-          <p>Super Admin yoki HR Admin hisobingiz bilan kiring.</p>
+          <h1>{t('login_title')}</h1>
+          <p>{t('login_subtitle')}</p>
         </div>
         <form onSubmit={submit}>
           <label>
-            <span>Foydalanuvchi nomi</span>
+            <span>{t('login_username')}</span>
             <input
               value={username}
               onChange={(event) => setUsername(event.target.value)}
@@ -57,7 +75,7 @@ export function Login({ onLogin }: LoginProps) {
             />
           </label>
           <label>
-            <span>Parol</span>
+            <span>{t('login_password')}</span>
             <div className="login-password-wrap">
               <input
                 value={password}
@@ -82,12 +100,12 @@ export function Login({ onLogin }: LoginProps) {
               checked={rememberMe}
               onChange={(event) => setRememberMe(event.target.checked)}
             />
-            <span>Meni eslab qol</span>
+            <span>{t('login_remember')}</span>
           </label>
           {error && <div className="login-card__error">{error}</div>}
           <button type="submit" disabled={submitting}>
             <LogIn size={18} />
-            {submitting ? 'Kirilmoqda...' : 'Kirish'}
+            {submitting ? t('login_submitting') : t('login_submit')}
           </button>
         </form>
       </section>

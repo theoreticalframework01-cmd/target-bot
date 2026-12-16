@@ -13,6 +13,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { NavigationItem } from '../App'
 import { TargetLogo } from './TargetLogo'
 import { InstallAppButton } from './InstallAppButton'
+import { useLanguage } from '../i18n'
 
 type SidebarProps = {
   activeItem: NavigationItem
@@ -26,18 +27,19 @@ type SidebarProps = {
 
 const navigation: Array<{
   label: NavigationItem
+  tKey: string
   path: string
   icon: LucideIcon
   ownerOnly?: boolean
 }> = [
-  { label: 'Bosh sahifa', path: '/', icon: Home },
-  { label: 'Arizalar', path: '/applications', icon: Users },
-  { label: 'Filiallar', path: '/branches', icon: Building2 },
-  { label: 'Vakansiyalar', path: '/vacancies', icon: BriefcaseBusiness },
-  { label: "Nomzodlar bazasi", path: '/candidates', icon: UserRoundSearch },
-  { label: "E'lonlar", path: '/announcements', icon: Megaphone },
-  { label: 'Xodimlar', path: '/employees', icon: Users, ownerOnly: true },
-  { label: 'Sozlamalar', path: '/settings', icon: Settings, ownerOnly: true },
+  { label: 'Bosh sahifa', tKey: 'nav_home', path: '/', icon: Home },
+  { label: 'Arizalar', tKey: 'nav_applications', path: '/applications', icon: Users },
+  { label: 'Filiallar', tKey: 'nav_branches', path: '/branches', icon: Building2 },
+  { label: 'Vakansiyalar', tKey: 'nav_vacancies', path: '/vacancies', icon: BriefcaseBusiness },
+  { label: "Nomzodlar bazasi", tKey: 'nav_candidates', path: '/candidates', icon: UserRoundSearch },
+  { label: "E'lonlar", tKey: 'nav_announcements', path: '/announcements', icon: Megaphone },
+  { label: 'Xodimlar', tKey: 'nav_employees', path: '/employees', icon: Users, ownerOnly: true },
+  { label: 'Sozlamalar', tKey: 'nav_settings', path: '/settings', icon: Settings, ownerOnly: true },
 ]
 
 export function Sidebar({
@@ -49,6 +51,7 @@ export function Sidebar({
   isOwner,
   applicationCount,
 }: SidebarProps) {
+  const { t } = useLanguage()
   const visibleNav = navigation.filter((item) => !item.ownerOnly || isOwner)
   return (
     <>
@@ -66,7 +69,7 @@ export function Sidebar({
         </div>
 
         <nav className="sidebar__nav" aria-label="Asosiy navigatsiya">
-          {visibleNav.map(({ label, path, icon: Icon }) => (
+          {visibleNav.map(({ label, tKey, path, icon: Icon }) => (
             <button
               key={label}
               className={`sidebar__link ${
@@ -75,7 +78,7 @@ export function Sidebar({
               onClick={() => onNavigate(path)}
             >
               <Icon size={21} strokeWidth={1.9} />
-              <span>{label}</span>
+              <span>{t(tKey)}</span>
               {label === 'Arizalar' && (
                 <span className="sidebar__badge">{applicationCount}</span>
               )}
@@ -93,7 +96,7 @@ export function Sidebar({
           </div>
           <div>
             <strong>{userName}</strong>
-            <span>{isOwner ? 'Super Admin (Owner)' : 'HR Admin'}</span>
+            <span>{isOwner ? t('role_owner') : t('role_hr')}</span>
           </div>
           <span className="sidebar__owner-arrow">›</span>
         </div>

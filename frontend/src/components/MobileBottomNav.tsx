@@ -6,6 +6,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { NavigationItem } from '../App'
+import { useLanguage } from '../i18n'
 
 type MobileBottomNavProps = {
   activeItem: NavigationItem
@@ -20,6 +21,7 @@ export function MobileBottomNav({
   onNavigate,
   onOpenMenu,
 }: MobileBottomNavProps) {
+  const { t } = useLanguage()
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobil navigatsiya">
       <button
@@ -30,7 +32,7 @@ export function MobileBottomNav({
         onClick={() => onNavigate('/')}
       >
         <Home size={20} />
-        <span>Bosh</span>
+        <span>{t('nav_mobile_home')}</span>
       </button>
 
       <button
@@ -48,7 +50,7 @@ export function MobileBottomNav({
             </span>
           )}
         </span>
-        <span>Arizalar</span>
+        <span>{t('nav_applications')}</span>
       </button>
 
       <button
@@ -59,7 +61,7 @@ export function MobileBottomNav({
         onClick={() => onNavigate('/branches')}
       >
         <Building2 size={20} />
-        <span>Filiallar</span>
+        <span>{t('nav_branches')}</span>
       </button>
 
       <button
@@ -70,7 +72,7 @@ export function MobileBottomNav({
         onClick={() => onNavigate('/vacancies')}
       >
         <BriefcaseBusiness size={20} />
-        <span>Vakansiya</span>
+        <span>{t('nav_mobile_vacancies')}</span>
       </button>
 
       <button
@@ -79,7 +81,7 @@ export function MobileBottomNav({
         onClick={onOpenMenu}
       >
         <Menu size={20} />
-        <span>Menyu</span>
+        <span>{t('nav_mobile_menu')}</span>
       </button>
     </nav>
   )

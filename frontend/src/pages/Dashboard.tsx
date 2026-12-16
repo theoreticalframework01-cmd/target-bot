@@ -14,6 +14,7 @@ import { RecentApplications } from '../components/RecentApplications'
 import { StatusSummary } from '../components/StatusSummary'
 import { UpcomingTasks } from '../components/UpcomingTasks'
 import { QuickActions } from '../components/QuickActions'
+import { useLanguage } from '../i18n'
 
 type DashboardProps = {
   userName: string
@@ -30,6 +31,7 @@ export function Dashboard({
   isOwner,
   permissions,
 }: DashboardProps) {
+  const { t } = useLanguage()
   const { onApplicationCount } = useOutletContext<DashboardContext>()
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
@@ -57,7 +59,7 @@ export function Dashboard({
     <div className="dashboard">
       <div className="dashboard__welcome">
         <div>
-          <h1>Xush kelibsiz, {userName}!</h1>
+          <h1>{t('dash_welcome')}, {userName}!</h1>
           <p>Target HR Web-Platform</p>
         </div>
         <label className="date-range">
@@ -67,10 +69,10 @@ export function Dashboard({
             onChange={(event) => setPeriod(event.target.value)}
             aria-label="Dashboard davri"
           >
-            <option value="7">Oxirgi 7 kun</option>
-            <option value="30">Oxirgi 30 kun</option>
-            <option value="90">Oxirgi 90 kun</option>
-            <option value="all">Barcha vaqt</option>
+            <option value="7">{t('dash_7d')}</option>
+            <option value="30">{t('dash_30d')}</option>
+            <option value="90">{t('dash_90d')}</option>
+            <option value="all">{t('dash_all')}</option>
           </select>
           <ChevronDown size={17} />
         </label>
@@ -78,25 +80,25 @@ export function Dashboard({
 
       <section className="summary-grid" aria-label="Umumiy ko'rsatkichlar">
         <SummaryCard
-          title="Jami arizalar"
+          title={t('dash_total')}
           value={value(data?.total)}
           icon={UsersRound}
           tone="blue"
         />
         <SummaryCard
-          title="Yangi arizalar"
+          title={t('dash_new')}
           value={value(data?.new)}
           icon={Layers3}
           tone="red"
         />
         <SummaryCard
-          title="Ko'rib chiqilmoqda"
+          title={t('dash_reviewing')}
           value={value(data?.reviewing)}
           icon={CheckCircle2}
           tone="green"
         />
         <SummaryCard
-          title="Qabul qilingan"
+          title={t('dash_accepted')}
           value={value(data?.accepted)}
           icon={UserRoundCheck}
           tone="orange"
