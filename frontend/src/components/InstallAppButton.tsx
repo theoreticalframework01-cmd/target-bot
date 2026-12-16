@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, Share, Smartphone, X } from 'lucide-react'
+import { Download, RefreshCw, Share, Smartphone, X } from 'lucide-react'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -11,6 +11,7 @@ export function InstallAppButton() {
     useState<BeforeInstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     const standalone =
@@ -40,10 +41,6 @@ export function InstallAppButton() {
     }
   }, [])
 
-  if (isInstalled) {
-    return null
-  }
-
   const handleInstallClick = async () => {
     if (deferredPrompt) {
       await deferredPrompt.prompt()
@@ -57,16 +54,46 @@ export function InstallAppButton() {
     setGuideOpen(true)
   }
 
+  const handleRefreshApp = async () => {
+    setUpdating(true)
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys()
+        await Promise.all(keys.map((key) => window.caches.delete(key)))
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations()
+        await Promise.all(regs.map((reg) => reg.update().catch(() => undefined)))
+      }
+    } finally {
+      window.location.reload()
+    }
+  }
+
   return (
     <>
-      <button
-        type="button"
-        className="sidebar__install-btn"
-        onClick={() => void handleInstallClick()}
-      >
-        <Download size={17} />
-        <span>Ilovani o'rnatish</span>
-      </button>
+      <div className="sidebar__action-pair">
+        <button
+          type="button"
+          className="sidebar__refresh-btn"
+          onClick={() => void handleRefreshApp()}
+          disabled={updating}
+        >
+          <RefreshCw size={15} className={updating ? 'spin-icon' : ''} />
+          <span>{updating ? 'Yangilanmoqda...' : 'Yangilash'}</span>
+        </button>
+
+        {!isInstalled && (
+          <button
+            type="button"
+            className="sidebar__install-btn"
+            onClick={() => void handleInstallClick()}
+          >
+            <Download size={15} />
+            <span>O'rnatish</span>
+          </button>
+        )}
+      </div>
 
       {guideOpen && (
         <div
@@ -112,7 +139,7 @@ export function InstallAppButton() {
                 <p>
                   1. Yuqori o'ng burchakdagi <b>⋮</b> menyuni bosing.
                   <br />
-                  2. <b>Ilovani o'rnatish (Install app)</b> ni tanlang.
+                  2. <b>Install app</b> yoki <b>Install and create shortcut</b> ni tanlang.
                 </p>
               </div>
 

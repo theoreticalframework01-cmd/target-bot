@@ -1,5 +1,9 @@
 import csv
 import io
+import os
+import urllib.error
+import urllib.request
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -14,6 +18,7 @@ from django.utils.text import slugify
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import filters, status, viewsets
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import DjangoModelPermissions, IsAuthenticated
@@ -805,6 +810,173 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
         serializer.save(
             created_by_telegram_id=0,
             created_by_username=self.request.user.username,
+        )
+
+
+def _send_telegram_multipart(
+    bot_token: str,
+    method: str,
+    fields: dict[str, str],
+    file_field: str | None = None,
+    file_name: str | None = None,
+    file_bytes: bytes | None = None,
+    file_content_type: str = "application/octet-stream",
+) -> None:
+    boundary = f"----TargetHR{uuid.uuid4().hex}"
+    body = io.BytesIO()
+    for key, val in fields.items():
+        body.write(f"--{boundary}\r\n".encode("utf-8"))
+        body.write(
+            f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode("utf-8")
+        )
+        body.write(str(val).encode("utf-8"))
+        body.write(b"\r\n")
+    if file_field and file_bytes is not None:
+        safe_name = (file_name or "file").replace('"', "_")
+        body.write(f"--{boundary}\r\n".encode("utf-8"))
+        body.write(
+            f'Content-Disposition: form-data; name="{file_field}"; filename="{safe_name}"\r\n'.encode(
+                "utf-8"
+            )
+        )
+        body.write(f"Content-Type: {file_content_type}\r\n\r\n".encode("utf-8"))
+        body.write(file_bytes)
+        body.write(b"\r\n")
+    body.write(f"--{boundary}--\r\n".encode("utf-8"))
+    data = body.getvalue()
+
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{bot_token}/{method}",
+        data=data,
+        headers={
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "Content-Length": str(len(data)),
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        if resp.status >= 400:
+            raise RuntimeError(f"Telegram HTTP {resp.status}")
+
+
+class AnnouncementSendView(APIView):
+    permission_classes = (IsAuthenticated,)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+
+    def post(self, request):
+        if not (
+            is_platform_owner(request.user)
+            or request.user.has_perm("applications.add_announcement")
+        ):
+            return Response(
+                {"detail": "E'lon yuborish uchun ruxsat yo'q."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        bot_token = os.environ.get("BOT_TOKEN", "").strip()
+        if not bot_token:
+            return Response(
+                {"detail": "Serverda BOT_TOKEN sozlanmagan."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        text = str(request.data.get("text") or "").strip()
+        target_mode = str(request.data.get("target_mode") or "all").strip().lower()
+        media = request.FILES.get("media")
+
+        if not text and media is None:
+            return Response(
+                {"detail": "Matn yoki media fayl kiriting."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if target_mode == "single":
+            raw_id = str(request.data.get("telegram_user_id") or "").strip()
+            if not raw_id.lstrip("-").isdigit():
+                return Response(
+                    {"detail": "To'g'ri Telegram ID kiriting."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            recipient_ids = [int(raw_id)]
+        else:
+            recipient_ids = list(
+                Applicant.objects.exclude(telegram_user_id__isnull=True)
+                .values_list("telegram_user_id", flat=True)
+                .distinct()
+            )
+            if not recipient_ids:
+                return Response(
+                    {"detail": "Yuborish uchun Telegram foydalanuvchilari topilmadi."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        file_bytes = media.read() if media is not None else None
+        file_name = media.name if media is not None else None
+        content_type = (
+            getattr(media, "content_type", None) or "application/octet-stream"
+        )
+
+        if media is not None:
+            if content_type.startswith("image/"):
+                method, file_field = "sendPhoto", "photo"
+            elif content_type.startswith("video/"):
+                method, file_field = "sendVideo", "video"
+            else:
+                method, file_field = "sendDocument", "document"
+        else:
+            method, file_field = "sendMessage", None
+
+        now = timezone.now()
+        announcement = Announcement.objects.create(
+            text=text or f"[Media: {file_name}]",
+            translations={},
+            created_by_telegram_id=0,
+            created_by_username=request.user.username,
+            status=Announcement.Status.SENDING,
+            total_recipients=len(recipient_ids),
+            queued_at=now,
+        )
+
+        sent = 0
+        failed = 0
+        for chat_id in recipient_ids:
+            fields: dict[str, str] = {"chat_id": str(chat_id)}
+            if media is not None:
+                if text:
+                    fields["caption"] = text[:1024]
+            else:
+                fields["text"] = text[:4096]
+            try:
+                _send_telegram_multipart(
+                    bot_token=bot_token,
+                    method=method,
+                    fields=fields,
+                    file_field=file_field,
+                    file_name=file_name,
+                    file_bytes=file_bytes,
+                    file_content_type=content_type,
+                )
+                sent += 1
+            except (urllib.error.URLError, TimeoutError, RuntimeError, OSError):
+                failed += 1
+
+        announcement.status = (
+            Announcement.Status.COMPLETED
+            if failed == 0
+            else Announcement.Status.COMPLETED_WITH_ERRORS
+        )
+        announcement.completed_at = timezone.now()
+        announcement.save(update_fields=("status", "completed_at"))
+
+        return Response(
+            {
+                "id": announcement.pk,
+                "sent": sent,
+                "failed": failed,
+                "total": len(recipient_ids),
+                "status": announcement.status,
+            },
+            status=status.HTTP_200_OK,
         )
 
 

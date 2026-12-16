@@ -733,3 +733,46 @@ export async function deleteVacancy(id: number): Promise<void> {
 export async function deleteAnnouncement(id: number): Promise<void> {
   await apiFetch<void>(`/api/announcements/${id}/`, { method: 'DELETE' })
 }
+
+export type AnnouncementRecord = {
+  id: number
+  text: string
+  status: string
+  total_recipients: number
+  created_at: string
+  queued_at: string | null
+  completed_at: string | null
+}
+
+export type AnnouncementSendResult = {
+  id: number
+  sent: number
+  failed: number
+  total: number
+  status: string
+}
+
+export async function getAnnouncements(): Promise<PaginatedResponse<AnnouncementRecord>> {
+  return apiFetch<PaginatedResponse<AnnouncementRecord>>('/api/announcements/')
+}
+
+export async function sendAnnouncement(input: {
+  text: string
+  targetMode: 'all' | 'single'
+  telegramUserId?: string
+  media?: File | null
+}): Promise<AnnouncementSendResult> {
+  const form = new FormData()
+  form.append('text', input.text)
+  form.append('target_mode', input.targetMode)
+  if (input.targetMode === 'single' && input.telegramUserId) {
+    form.append('telegram_user_id', input.telegramUserId.trim())
+  }
+  if (input.media) {
+    form.append('media', input.media)
+  }
+  return apiFetch<AnnouncementSendResult>('/api/announcements/send/', {
+    method: 'POST',
+    body: form,
+  })
+}

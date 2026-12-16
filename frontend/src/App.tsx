@@ -15,6 +15,7 @@ import { ApplicationsPage } from './pages/ApplicationsPage'
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
 import { BranchesPage } from './pages/BranchesPage'
 import { VacanciesPage } from './pages/VacanciesPage'
+import { AnnouncementsPage } from './pages/AnnouncementsPage'
 import { CandidateDetailPage } from './pages/CandidateDetailPage'
 import { VacancyDetailPage } from './pages/VacancyDetailPage'
 import { Login } from './pages/Login'
@@ -295,23 +296,7 @@ function App() {
           }
         />
         <Route path="/candidates/:id" element={<CandidateDetailPage />} />
-        <Route
-          path="/announcements"
-          element={
-            <ModulePage
-              title="E'lonlar"
-              description="Telegram e'lonlari va yuborish holati."
-              endpoint="/api/announcements/"
-              columns={[
-                { key: 'id', label: 'ID' },
-                { key: 'text', label: 'Matn' },
-                { key: 'status', label: 'Holat' },
-                { key: 'total_recipients', label: 'Qabul qiluvchilar' },
-                { key: 'created_at', label: 'Sana' },
-              ]}
-            />
-          }
-        />
+        <Route path="/announcements" element={<AnnouncementsPage />} />
         <Route
           path="/employees"
           element={
