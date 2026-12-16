@@ -1,4 +1,5 @@
 import { CircleOff } from 'lucide-react'
+import { useLanguage } from '../i18n'
 
 type StatusSummaryProps = {
   counts: Record<string, number>
@@ -6,20 +7,21 @@ type StatusSummaryProps = {
 }
 
 export function StatusSummary({ counts, loading }: StatusSummaryProps) {
+  const { t } = useLanguage()
   const rows = Object.entries(counts)
   return (
     <section className="panel status-panel">
       <div className="panel__heading">
-        <h2>Arizalar holati</h2>
+        <h2>{t('status_panel_title')}</h2>
       </div>
-      {loading && <div className="status-empty">Ma'lumotlar yuklanmoqda...</div>}
+      {loading && <div className="status-empty">{t('common_loading')}</div>}
       {!loading && rows.length === 0 && (
       <div className="status-empty">
         <div className="status-empty__chart">
           <CircleOff size={30} />
         </div>
-        <strong>Ma'lumotlar yo'q</strong>
-        <span>Arizalar holati backenddan yuklanadi.</span>
+        <strong>{t('status_empty')}</strong>
+        <span>{t('status_empty_sub')}</span>
       </div>
       )}
       {!loading && rows.length > 0 && (

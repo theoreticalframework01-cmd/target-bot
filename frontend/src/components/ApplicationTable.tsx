@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import type { ApplicationRow } from '../api/client'
 import { ApplicationStatusBadge } from './ApplicationStatusBadge'
 import { ApplicationReviewBadge } from './ApplicationReviewBadge'
+import { useLanguage } from '../i18n'
 
 type ApplicationTableProps = {
   applications: ApplicationRow[]
@@ -22,6 +23,7 @@ function formatDate(value: string): string {
 }
 
 export function ApplicationTable({ applications }: ApplicationTableProps) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
 
   return (
@@ -30,13 +32,13 @@ export function ApplicationTable({ applications }: ApplicationTableProps) {
         <thead>
           <tr>
             <th>ID</th>
-            <th>Nomzod</th>
-            <th>Vakansiya</th>
-            <th>Filial</th>
-            <th>Holat</th>
-            <th>Ko‘rib chiqish</th>
-            <th>Manba</th>
-            <th>Sana</th>
+            <th>{t('col_candidate')}</th>
+            <th>{t('col_vacancy')}</th>
+            <th>{t('col_branch')}</th>
+            <th>{t('col_status')}</th>
+            <th>{t('col_review')}</th>
+            <th>{t('col_source')}</th>
+            <th>{t('col_date')}</th>
           </tr>
         </thead>
         <tbody>

@@ -1,6 +1,7 @@
 import { ArrowRight, Inbox } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { ApplicationRow } from '../api/client'
+import { useLanguage } from '../i18n'
 
 type RecentApplicationsProps = {
   applications: ApplicationRow[]
@@ -11,13 +12,14 @@ export function RecentApplications({
   applications,
   loading,
 }: RecentApplicationsProps) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   return (
     <section className="panel applications-panel">
       <div className="panel__heading">
-        <h2>So'nggi arizalar</h2>
+        <h2>{t('recent_title')}</h2>
         <button type="button" onClick={() => navigate('/applications')}>
-          Barchasini ko'rish <ArrowRight size={17} />
+          {t('recent_view_all')} <ArrowRight size={17} />
         </button>
       </div>
 
@@ -26,23 +28,23 @@ export function RecentApplications({
           <thead>
             <tr>
               <th>ID</th>
-              <th>Nomzod</th>
-              <th>Yo'nalish / Vakansiya</th>
-              <th>Filial</th>
-              <th>Holat</th>
-              <th>Sana</th>
+              <th>{t('col_candidate')}</th>
+              <th>{t('col_vacancy')}</th>
+              <th>{t('col_branch')}</th>
+              <th>{t('col_status')}</th>
+              <th>{t('col_date')}</th>
               <th aria-label="Amallar" />
             </tr>
           </thead>
         </table>
-        {loading && <div className="table-empty">Ma'lumotlar yuklanmoqda...</div>}
+        {loading && <div className="table-empty">{t('common_loading')}</div>}
         {!loading && applications.length === 0 && (
         <div className="table-empty">
           <div className="table-empty__icon">
             <Inbox size={22} />
           </div>
-          <strong>Arizalar yo'q</strong>
-          <span>Backendda ruxsat berilgan arizalar hali yo'q.</span>
+          <strong>{t('recent_empty')}</strong>
+          <span>{t('recent_empty_sub')}</span>
         </div>
         )}
         {!loading && applications.length > 0 && (
