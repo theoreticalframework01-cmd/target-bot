@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import {
   ApiError,
+  downloadApplicationCsv,
   getApplications,
   type ApplicationFilters,
   type ApplicationRow,
@@ -97,9 +98,19 @@ export function ApplicationsPage() {
 
   return (
     <section className="applications-page">
-      <div className="module-page__heading">
-        <h1>Arizalar</h1>
-        <p>Ruxsat berilgan arizalar ro‘yxati.</p>
+      <div className="module-page__heading employee-page__heading">
+        <div>
+          <h1>Arizalar</h1>
+          <p>Ruxsat berilgan arizalar ro‘yxati.</p>
+        </div>
+        <button
+          type="button"
+          className="btn-3d-secondary"
+          onClick={() => void downloadApplicationCsv('all')}
+        >
+          <Download size={16} />
+          <span>CSV yuklab olish</span>
+        </button>
       </div>
 
       <form className="applications-filters" onSubmit={submitFilters}>

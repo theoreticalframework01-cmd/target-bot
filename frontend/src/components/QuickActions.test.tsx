@@ -3,9 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QuickActions } from './QuickActions'
 import {
-  createAnnouncement,
   createEmployee,
   createVacancy,
   downloadApplicationCsv,
@@ -17,7 +17,6 @@ vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>()
   return {
     ...actual,
-    createAnnouncement: vi.fn(),
     createEmployee: vi.fn(),
     createVacancy: vi.fn(),
     downloadApplicationCsv: vi.fn(),
@@ -27,10 +26,7 @@ vi.mock('../api/client', async (importOriginal) => {
 })
 
 beforeEach(() => {
-  vi.mocked(createVacancy).mockResolvedValue({
-    id: 10,
-  } as never)
-  vi.mocked(createAnnouncement).mockResolvedValue({ id: 11 })
+  vi.mocked(createVacancy).mockResolvedValue({ id: 10 } as never)
   vi.mocked(createEmployee).mockResolvedValue({ id: 12 })
   vi.mocked(downloadApplicationCsv).mockResolvedValue(undefined)
   vi.mocked(getVacancyCategories).mockResolvedValue([
@@ -47,11 +43,13 @@ describe('Dashboard quick actions', () => {
   it('creates a vacancy from real form values', async () => {
     const user = userEvent.setup()
     render(
-      <QuickActions
-        period="30"
-        isOwner
-        permissions={['vacancies.add_vacancy']}
-      />,
+      <MemoryRouter>
+        <QuickActions
+          period="30"
+          isOwner
+          permissions={['vacancies.add_vacancy']}
+        />
+      </MemoryRouter>,
     )
 
     await user.click(
@@ -71,76 +69,73 @@ describe('Dashboard quick actions', () => {
     )
   })
 
-  it('creates an announcement', async () => {
+  it('navigates to announcements page on click', async () => {
     const user = userEvent.setup()
     render(
-      <QuickActions
-        period="30"
-        isOwner
-        permissions={['applications.add_announcement']}
-      />,
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <QuickActions
+                period="30"
+                isOwner
+                permissions={['applications.add_announcement']}
+              />
+            }
+          />
+          <Route path="/announcements" element={<div>Elonlar sahifasi</div>} />
+        </Routes>
+      </MemoryRouter>,
     )
 
-    await user.click(
-      screen.getByRole('button', { name: "E'lon yaratish" }),
-    )
-    await user.type(screen.getByLabelText("E'lon matni"), "Yangi e'lon")
-    await user.click(screen.getByRole('button', { name: 'Saqlash' }))
-
-    expect(createAnnouncement).toHaveBeenCalledWith({
-      text: "Yangi e'lon",
-      translations: {},
-    })
+    await user.click(screen.getByRole('button', { name: "E'lon yaratish" }))
+    expect(screen.getByText('Elonlar sahifasi')).toBeTruthy()
   })
 
   it('creates an employee only for the Owner', async () => {
     const user = userEvent.setup()
     render(
-      <QuickActions
-        period="30"
-        isOwner={false}
-        permissions={[]}
-      />,
+      <MemoryRouter>
+        <QuickActions period="30" isOwner={false} permissions={[]} />
+      </MemoryRouter>,
     )
 
-    await user.click(
-      screen.getByRole('button', { name: "Xodim qo‘shish" }),
-    )
-    expect(
-      screen.queryByRole('dialog'),
-    ).toBeNull()
+    await user.click(screen.getByRole('button', { name: "Xodim qo‘shish" }))
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     cleanup()
     render(
-      <QuickActions
-        period="30"
-        isOwner
-        permissions={[]}
-      />,
+      <MemoryRouter>
+        <QuickActions period="30" isOwner permissions={[]} />
+      </MemoryRouter>,
     )
-    await user.click(
-      screen.getByRole('button', { name: "Xodim qo‘shish" }),
-    )
+    await user.click(screen.getByRole('button', { name: "Xodim qo‘shish" }))
+    await user.type(screen.getByLabelText('Ism'), 'Jasur')
+    await user.type(screen.getByLabelText('Familiya'), 'Karimov')
     await user.type(screen.getByLabelText('Login'), 'new-hr')
-    await user.type(screen.getByLabelText('Parol'), 'long-secure-password')
-    await user.type(screen.getByLabelText('E-mail (ixtiyoriy)'), 'hr@example.test')
+    await user.type(screen.getByLabelText('Parol'), 'hr123456')
     await user.click(screen.getByRole('button', { name: 'Saqlash' }))
 
     expect(createEmployee).toHaveBeenCalledWith({
       username: 'new-hr',
-      password: 'long-secure-password',
-      email: 'hr@example.test',
+      password: 'hr123456',
+      email: '',
+      first_name: 'Jasur',
+      last_name: 'Karimov',
     })
   })
 
   it('downloads the CSV report for the selected period', async () => {
     const user = userEvent.setup()
     render(
-      <QuickActions
-        period="90"
-        isOwner
-        permissions={['applications.view_application']}
-      />,
+      <MemoryRouter>
+        <QuickActions
+          period="90"
+          isOwner
+          permissions={['applications.view_application']}
+        />
+      </MemoryRouter>,
     )
 
     await user.click(

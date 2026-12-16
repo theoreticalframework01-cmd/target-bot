@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { LockKeyhole, LogIn } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole, LogIn } from 'lucide-react'
 import { ApiError, login } from '../api/client'
 import { TargetLogo } from '../components/TargetLogo'
 
@@ -10,7 +10,8 @@ type LoginProps = {
 export function Login({ onLogin }: LoginProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -43,7 +44,7 @@ export function Login({ onLogin }: LoginProps) {
             <LockKeyhole size={22} />
           </div>
           <h1>Tizimga kirish</h1>
-          <p>Owner yoki HR xodim hisobingiz bilan kiring.</p>
+          <p>Super Admin yoki HR Admin hisobingiz bilan kiring.</p>
         </div>
         <form onSubmit={submit}>
           <label>
@@ -55,6 +56,26 @@ export function Login({ onLogin }: LoginProps) {
               required
             />
           </label>
+          <label>
+            <span>Parol</span>
+            <div className="login-password-wrap">
+              <input
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="login-password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
           <label className="login-card__remember">
             <input
               type="checkbox"
@@ -62,16 +83,6 @@ export function Login({ onLogin }: LoginProps) {
               onChange={(event) => setRememberMe(event.target.checked)}
             />
             <span>Meni eslab qol</span>
-          </label>
-          <label>
-            <span>Parol</span>
-            <input
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              type="password"
-              autoComplete="current-password"
-              required
-            />
           </label>
           {error && <div className="login-card__error">{error}</div>}
           <button type="submit" disabled={submitting}>

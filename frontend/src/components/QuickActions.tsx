@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Download,
   Megaphone,
@@ -7,7 +8,6 @@ import {
 } from 'lucide-react'
 import {
   ApiError,
-  createAnnouncement,
   createEmployee,
   createVacancy,
   downloadApplicationCsv,
@@ -32,6 +32,7 @@ export function QuickActions({
   isOwner,
   permissions,
 }: QuickActionsProps) {
+  const navigate = useNavigate()
   const [workflow, setWorkflow] = useState<Workflow>(null)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -41,10 +42,10 @@ export function QuickActions({
   const [categoryId, setCategoryId] = useState('')
   const [branchId, setBranchId] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
-  const [announcementText, setAnnouncementText] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [email, setEmail] = useState('')
   const [categories, setCategories] = useState<VacancyCategoryOption[]>([])
   const [branches, setBranches] = useState<VacancyBranchOption[]>([])
   const [optionsLoading, setOptionsLoading] = useState(false)
@@ -98,25 +99,21 @@ export function QuickActions({
           description: '',
         })
         setFeedback('Vakansiya yaratildi.')
-      } else if (workflow === 'announcement') {
-        if (!announcementText.trim()) {
-          throw new Error("E'lon matni talab qilinadi.")
-        }
-        await createAnnouncement({
-          text: announcementText.trim(),
-          translations: {},
-        })
-        setFeedback("E'lon yaratildi.")
       } else if (workflow === 'employee') {
-        if (!username.trim() || password.length < 12) {
-          throw new Error('Login va kamida 12 belgili parol talab qilinadi.')
+        if (!firstName.trim() || !lastName.trim()) {
+          throw new Error('Ism va familiya talab qilinadi.')
+        }
+        if (!username.trim() || password.length < 6) {
+          throw new Error('Login va kamida 6 belgili parol talab qilinadi.')
         }
         await createEmployee({
           username: username.trim(),
           password,
-          email: email.trim(),
+          email: '',
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
         })
-        setFeedback('Xodim yaratildi.')
+        setFeedback('Yangi HR Admin xodimi yaratildi.')
       }
       setWorkflow(null)
     } catch (reason) {
@@ -201,12 +198,13 @@ export function QuickActions({
                 void openWorkflow('vacancy')
               } else if (label === "E'lon yaratish") {
                 if (
+                  !isOwner &&
                   !permissions.includes('applications.add_announcement')
                 ) {
                   setError("E'lon yaratish uchun ruxsat yo‘q.")
                   return
                 }
-                void openWorkflow('announcement')
+                navigate('/announcements')
               } else if (label === "Xodim qo‘shish") {
                 if (!isOwner) {
                   setError('Xodim qo‘shish faqat Platforma egasiga ruxsat berilgan.')
@@ -308,27 +306,25 @@ export function QuickActions({
               </label>
             </>
           )}
-          {workflow === 'announcement' && (
-            <label>
-              <span>E'lon matni</span>
-              <textarea value={announcementText} onChange={(event) => setAnnouncementText(event.target.value)} />
-            </label>
-          )}
           {workflow === 'employee' && (
-            <>
+            <div className="employee-form-grid">
+              <label>
+                <span>Ism</span>
+                <input autoComplete="off" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              </label>
+              <label>
+                <span>Familiya</span>
+                <input autoComplete="off" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+              </label>
               <label>
                 <span>Login</span>
-                <input value={username} onChange={(event) => setUsername(event.target.value)} />
+                <input autoComplete="off" value={username} onChange={(event) => setUsername(event.target.value)} />
               </label>
               <label>
                 <span>Parol</span>
-                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+                <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
               </label>
-              <label>
-                <span>E-mail (ixtiyoriy)</span>
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-              </label>
-            </>
+            </div>
           )}
         </div>
       </ConfirmDialog>
