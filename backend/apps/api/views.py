@@ -53,13 +53,16 @@ from .serializers import (
     ApplicationDetailSerializer,
     ApplicationListSerializer,
     AuditLogSerializer,
+    BranchSerializer,
     CandidateSerializer,
     CurrentUserSerializer,
+    DepartmentSerializer,
     EmployeeCreateSerializer,
     EmployeeSerializer,
     NotificationDeliverySerializer,
     InAppNotificationSerializer,
     PermissionSerializer,
+    VacancyCategorySerializer,
     VacancyQuestionSerializer,
     VacancySerializer,
     WebApplicationSerializer,
@@ -803,4 +806,49 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
             created_by_telegram_id=0,
             created_by_username=self.request.user.username,
         )
+
+
+class BranchViewSet(viewsets.ModelViewSet):
+    serializer_class = BranchSerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("name", "address", "phone")
+    ordering_fields = ("name", "created_at", "updated_at", "is_active")
+    queryset = Branch.objects.all().order_by("name")
+
+
+class DepartmentViewSet(viewsets.ModelViewSet):
+    serializer_class = DepartmentSerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("name", "branch__name", "description")
+    ordering_fields = ("name", "branch__name", "created_at", "is_active")
+
+    def get_queryset(self):
+        queryset = Department.objects.select_related("branch").order_by(
+            "branch__name", "name"
+        )
+        branch_id = self.request.query_params.get("branch")
+        if branch_id:
+            queryset = queryset.filter(branch_id=branch_id)
+        return queryset
+
+
+class VacancyCategoryViewSet(viewsets.ModelViewSet):
+    serializer_class = VacancyCategorySerializer
+    permission_classes = (IsAuthenticated, OwnerOrDjangoModelPermissions)
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("name", "slug")
+    ordering_fields = ("name", "created_at", "is_active")
+    queryset = VacancyCategory.objects.all().order_by("name")
+
+    def perform_create(self, serializer):
+        raw_slug = (serializer.validated_data.get("slug") or "").strip()
+        base_slug = slugify(raw_slug or serializer.validated_data["name"]) or "category"
+        slug = base_slug
+        suffix = 2
+        while VacancyCategory.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{suffix}"
+            suffix += 1
+        serializer.save(slug=slug)
 

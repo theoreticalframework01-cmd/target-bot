@@ -365,8 +365,11 @@ export type Vacancy = {
   slug: string
   title: string
   category: string
+  category_id?: number
   branch: string
+  branch_id?: number | null
   department: string
+  department_id?: number | null
   requirements: string
   description: string
   status: string
@@ -551,4 +554,182 @@ export type PaginatedResponse<T> = {
   next: string | null
   previous: string | null
   results: T[]
+}
+
+export type Branch = {
+  id: number
+  name: string
+  address: string
+  phone: string
+  latitude: string | null
+  longitude: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type BranchPayload = {
+  name: string
+  address: string
+  phone?: string
+  latitude?: string | null
+  longitude?: string | null
+  is_active?: boolean
+}
+
+export async function getBranches(
+  search = '',
+  page = 1,
+): Promise<PaginatedResponse<Branch>> {
+  const params = new URLSearchParams()
+  if (search.trim()) params.set('search', search.trim())
+  if (page > 1) params.set('page', String(page))
+  const qs = params.toString()
+  return apiFetch<PaginatedResponse<Branch>>(`/api/branches/${qs ? `?${qs}` : ''}`)
+}
+
+export async function createBranch(input: BranchPayload): Promise<Branch> {
+  return apiFetch<Branch>('/api/branches/', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateBranch(
+  id: number,
+  input: Partial<BranchPayload>,
+): Promise<Branch> {
+  return apiFetch<Branch>(`/api/branches/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteBranch(id: number): Promise<void> {
+  await apiFetch<void>(`/api/branches/${id}/`, { method: 'DELETE' })
+}
+
+export type Department = {
+  id: number
+  name: string
+  branch: number
+  branch_name: string
+  description: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type DepartmentPayload = {
+  name: string
+  branch: number
+  description?: string
+  is_active?: boolean
+}
+
+export async function getDepartments(
+  search = '',
+  branchId?: number,
+): Promise<PaginatedResponse<Department>> {
+  const params = new URLSearchParams()
+  if (search.trim()) params.set('search', search.trim())
+  if (branchId) params.set('branch', String(branchId))
+  const qs = params.toString()
+  return apiFetch<PaginatedResponse<Department>>(
+    `/api/departments/${qs ? `?${qs}` : ''}`,
+  )
+}
+
+export async function createDepartment(
+  input: DepartmentPayload,
+): Promise<Department> {
+  return apiFetch<Department>('/api/departments/', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateDepartment(
+  id: number,
+  input: Partial<DepartmentPayload>,
+): Promise<Department> {
+  return apiFetch<Department>(`/api/departments/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteDepartment(id: number): Promise<void> {
+  await apiFetch<void>(`/api/departments/${id}/`, { method: 'DELETE' })
+}
+
+export type VacancyCategory = {
+  id: number
+  name: string
+  slug: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export async function getVacancyCategoriesList(
+  search = '',
+): Promise<PaginatedResponse<VacancyCategory>> {
+  const params = new URLSearchParams()
+  if (search.trim()) params.set('search', search.trim())
+  const qs = params.toString()
+  return apiFetch<PaginatedResponse<VacancyCategory>>(
+    `/api/vacancy-categories/${qs ? `?${qs}` : ''}`,
+  )
+}
+
+export async function createVacancyCategory(input: {
+  name: string
+  is_active?: boolean
+}): Promise<VacancyCategory> {
+  return apiFetch<VacancyCategory>('/api/vacancy-categories/', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateVacancyCategory(
+  id: number,
+  input: Partial<{ name: string; is_active: boolean }>,
+): Promise<VacancyCategory> {
+  return apiFetch<VacancyCategory>(`/api/vacancy-categories/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteVacancyCategory(id: number): Promise<void> {
+  await apiFetch<void>(`/api/vacancy-categories/${id}/`, { method: 'DELETE' })
+}
+
+export async function updateVacancy(
+  id: number,
+  input: Partial<{
+    title: string
+    category_id: number
+    branch_id: number | null
+    department_id: number | null
+    requirements: string
+    description: string
+    status: string
+    is_active: boolean
+  }>,
+): Promise<Vacancy> {
+  return apiFetch<Vacancy>(`/api/vacancies/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteVacancy(id: number): Promise<void> {
+  await apiFetch<void>(`/api/vacancies/${id}/`, { method: 'DELETE' })
+}
+
+export async function deleteAnnouncement(id: number): Promise<void> {
+  await apiFetch<void>(`/api/announcements/${id}/`, { method: 'DELETE' })
 }

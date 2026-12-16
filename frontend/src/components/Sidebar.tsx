@@ -1,6 +1,7 @@
 import {
   Bell,
   BriefcaseBusiness,
+  Building2,
   Home,
   Megaphone,
   Settings,
@@ -29,6 +30,7 @@ const navigation: Array<{
 }> = [
   { label: 'Bosh sahifa', path: '/', icon: Home },
   { label: 'Arizalar', path: '/applications', icon: Users },
+  { label: 'Filiallar', path: '/branches', icon: Building2 },
   { label: 'Vakansiyalar', path: '/vacancies', icon: BriefcaseBusiness },
   { label: "Nomzodlar bazasi", path: '/candidates', icon: UserRoundSearch },
   { label: "E'lonlar", path: '/announcements', icon: Megaphone },

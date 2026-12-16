@@ -19,7 +19,7 @@ from apps.applications.models import (
     Announcement,
 )
 from apps.audit.models import AuditLog
-from apps.vacancies.models import Vacancy, VacancyQuestion
+from apps.vacancies.models import Vacancy, VacancyCategory, VacancyQuestion
 
 
 User = get_user_model()
@@ -528,3 +528,54 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             "queued_at",
             "completed_at",
         )
+
+
+class BranchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Branch
+        fields = (
+            "id",
+            "name",
+            "address",
+            "phone",
+            "latitude",
+            "longitude",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("created_at", "updated_at")
+
+
+class DepartmentSerializer(serializers.ModelSerializer):
+    branch_name = serializers.CharField(source="branch.name", read_only=True)
+
+    class Meta:
+        model = Department
+        fields = (
+            "id",
+            "name",
+            "branch",
+            "branch_name",
+            "description",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("created_at", "updated_at")
+
+
+class VacancyCategorySerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True)
+
+    class Meta:
+        model = VacancyCategory
+        fields = (
+            "id",
+            "name",
+            "slug",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("created_at", "updated_at")

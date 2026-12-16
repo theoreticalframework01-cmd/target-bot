@@ -14,7 +14,9 @@ from .views import (
     InAppNotificationReadView,
     AnnouncementViewSet,
     AuditListView,
+    BranchViewSet,
     CandidateViewSet,
+    DepartmentViewSet,
     EmployeePermissionView,
     EmployeeViewSet,
     employee_branches,
@@ -25,6 +27,7 @@ from .views import (
     NotificationRetryView,
     PermissionViewSet,
     SettingsView,
+    VacancyCategoryViewSet,
     VacancyQuestionViewSet,
     VacancyViewSet,
     vacancy_branches,
@@ -39,6 +42,9 @@ from .views import (
 
 
 router = DefaultRouter()
+router.register("branches", BranchViewSet, basename="branch")
+router.register("departments", DepartmentViewSet, basename="department")
+router.register("vacancy-categories", VacancyCategoryViewSet, basename="vacancy-category")
 router.register("vacancies", VacancyViewSet, basename="vacancy")
 router.register("candidates", CandidateViewSet, basename="candidate")
 router.register("employees", EmployeeViewSet, basename="employee")

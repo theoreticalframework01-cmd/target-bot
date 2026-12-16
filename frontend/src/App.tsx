@@ -9,9 +9,12 @@ import {
 } from 'react-router-dom'
 import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
+import { MobileBottomNav } from './components/MobileBottomNav'
 import { Dashboard } from './pages/Dashboard'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
+import { BranchesPage } from './pages/BranchesPage'
+import { VacanciesPage } from './pages/VacanciesPage'
 import { CandidateDetailPage } from './pages/CandidateDetailPage'
 import { VacancyDetailPage } from './pages/VacancyDetailPage'
 import { Login } from './pages/Login'
@@ -32,6 +35,7 @@ import './App.css'
 export type NavigationItem =
   | 'Bosh sahifa'
   | 'Arizalar'
+  | 'Filiallar'
   | 'Vakansiyalar'
   | "Nomzodlar bazasi"
   | "E'lonlar"
@@ -42,6 +46,7 @@ export type NavigationItem =
 const moduleRouteByPath: Record<string, NavigationItem> = {
   '/': 'Bosh sahifa',
   '/applications': 'Arizalar',
+  '/branches': 'Filiallar',
   '/vacancies': 'Vakansiyalar',
   '/candidates': "Nomzodlar bazasi",
   '/announcements': "E'lonlar",
@@ -130,6 +135,12 @@ function AppLayout({ user, onLogout }: AppLayoutProps) {
         <main className="workspace">
           <Outlet context={{ onApplicationCount: setApplicationCount }} />
         </main>
+        <MobileBottomNav
+          activeItem={activeItem}
+          applicationCount={applicationCount}
+          onNavigate={navigateTo}
+          onOpenMenu={() => setSidebarOpen(true)}
+        />
       </div>
     </div>
   )
@@ -228,20 +239,40 @@ function App() {
           }
         />
         <Route
+          path="/branches"
+          element={
+            <BranchesPage
+              canAdd={
+                user?.is_owner === true ||
+                user?.permissions.includes('organization.add_branch') === true
+              }
+              canChange={
+                user?.is_owner === true ||
+                user?.permissions.includes('organization.change_branch') === true
+              }
+              canDelete={
+                user?.is_owner === true ||
+                user?.permissions.includes('organization.delete_branch') === true
+              }
+            />
+          }
+        />
+        <Route
           path="/vacancies"
           element={
-            <ModulePage
-              title="Vakansiyalar"
-              description="Mavjud vakansiyalar va savollar."
-              endpoint="/api/vacancies/"
-              columns={[
-                { key: 'id', label: 'ID' },
-                { key: 'title', label: 'Nomi' },
-                { key: 'category', label: 'Kategoriya' },
-                { key: 'branch', label: 'Filial' },
-                { key: 'status', label: 'Holat' },
-                { key: 'is_active', label: 'Faol' },
-              ]}
+            <VacanciesPage
+              canAdd={
+                user?.is_owner === true ||
+                user?.permissions.includes('vacancies.add_vacancy') === true
+              }
+              canChange={
+                user?.is_owner === true ||
+                user?.permissions.includes('vacancies.change_vacancy') === true
+              }
+              canDelete={
+                user?.is_owner === true ||
+                user?.permissions.includes('vacancies.delete_vacancy') === true
+              }
             />
           }
         />
