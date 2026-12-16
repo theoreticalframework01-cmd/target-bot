@@ -59,15 +59,14 @@ describe('Dashboard quick actions', () => {
     )
     await waitFor(() => screen.getByText('Kategoriya tanlang'))
     await user.type(screen.getByLabelText('Vakansiya nomi'), 'Ingliz tili')
-    await user.selectOptions(screen.getByLabelText('Kategoriya ID'), '1')
-    await user.selectOptions(screen.getByLabelText('Filial (ixtiyoriy)'), '2')
+    await user.selectOptions(screen.getByLabelText('Kategoriya'), '1')
     await user.click(screen.getByRole('button', { name: 'Saqlash' }))
 
     expect(createVacancy).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Ingliz tili',
         category_id: 1,
-        branch_id: 2,
+        branch_id: null,
       }),
     )
   })

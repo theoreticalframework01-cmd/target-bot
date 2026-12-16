@@ -2,6 +2,7 @@
 
 import bot.app.services.django_setup  # noqa: F401
 from asgiref.sync import sync_to_async
+from django.db.models import Q
 
 from apps.vacancies.models import Vacancy, VacancyCategory
 
@@ -37,7 +38,7 @@ def _list_active_vacancies(
     if category_slug:
         queryset = queryset.filter(category__slug=category_slug)
     if branch_id is not None:
-        queryset = queryset.filter(branch_id=branch_id)
+        queryset = queryset.filter(Q(branch_id=branch_id) | Q(branch__isnull=True))
     vacancies = queryset.select_related("category", "branch", "department").order_by("title", "id")
     return [_serialize_vacancy(vacancy, language) for vacancy in vacancies]
 

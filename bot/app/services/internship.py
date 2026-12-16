@@ -48,9 +48,32 @@ def validate_motivation_letter(text: str) -> str:
     return normalized
 
 
-def internship_questionnaire() -> list[dict[str, object]]:
+def _internship_departments() -> list[str]:
+    from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
+
+    try:
+        from apps.organization.models import Department
+
+        departments = list(
+            Department.objects.filter(is_active=True)
+            .order_by("name")
+            .values_list("name", flat=True)
+            .distinct()
+        )
+        if departments:
+            return departments
+    except Exception:
+        pass
+    return list(DEFAULT_ORG_DEPARTMENTS)
+
+
+def internship_questionnaire(
+    departments: list[str] | None = None,
+) -> list[dict[str, object]]:
     """Return the complete Uzbek internship application snapshot."""
+    department_options = departments if departments is not None else _internship_departments()
     items = [
+        ("department", "single_choice", department_options, True),
         ("name", "short_text", [], True),
         ("birth_date", "date", [], True),
         ("education_institution", "short_text", [], True),
@@ -66,25 +89,19 @@ def internship_questionnaire() -> list[dict[str, object]]:
         ), True),
         ("internship_dates", "internship_dates", [], True),
         ("uzbek", "single_choice", _choice_options(
-            "app_option_language_cannot",
             "app_option_language_beginner",
             "app_option_language_intermediate",
-            "app_option_language_advanced",
-            "app_option_language_native",
+            "app_option_language_proficient",
         ), True),
         ("russian", "single_choice", _choice_options(
-            "app_option_language_cannot",
             "app_option_language_beginner",
             "app_option_language_intermediate",
-            "app_option_language_advanced",
-            "app_option_language_native",
+            "app_option_language_proficient",
         ), True),
         ("english", "single_choice", _choice_options(
-            "app_option_language_cannot",
             "app_option_language_beginner",
             "app_option_language_intermediate",
-            "app_option_language_advanced",
-            "app_option_language_native",
+            "app_option_language_proficient",
         ), True),
         ("marital", "single_choice", _choice_options(
             "app_option_marital_single",
@@ -100,6 +117,7 @@ def internship_questionnaire() -> list[dict[str, object]]:
         ("video", "video", [], True),
     ]
     text_keys = {
+        "department": "talent_department",
         "name": "app_question_name",
         "birth_date": "app_question_birth_date",
         "education_institution": "app_internship_education_and_faculty",

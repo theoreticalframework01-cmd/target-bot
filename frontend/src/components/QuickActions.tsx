@@ -12,11 +12,10 @@ import {
   createVacancy,
   downloadApplicationCsv,
   getVacancyCategories,
-  getVacancyBranches,
   type VacancyCategoryOption,
-  type VacancyBranchOption,
 } from '../api/client'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DepartmentOrgPicker } from './DepartmentOrgPicker'
 
 type QuickActionsProps = {
   period: string
@@ -38,14 +37,12 @@ export function QuickActions({
 
   const [vacancyTitle, setVacancyTitle] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [branchId, setBranchId] = useState('')
-  const [requirements, setRequirements] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('')
   const [announcementText, setAnnouncementText] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [email, setEmail] = useState('')
   const [categories, setCategories] = useState<VacancyCategoryOption[]>([])
-  const [branches, setBranches] = useState<VacancyBranchOption[]>([])
   const [optionsLoading, setOptionsLoading] = useState(false)
 
   const openWorkflow = async (workflow: Workflow) => {
@@ -54,12 +51,8 @@ export function QuickActions({
     if (workflow === 'vacancy') {
       setOptionsLoading(true)
       try {
-        const [categoryOptions, branchOptions] = await Promise.all([
-          getVacancyCategories(),
-          getVacancyBranches(),
-        ])
+        const categoryOptions = await getVacancyCategories()
         setCategories(categoryOptions)
-        setBranches(branchOptions)
       } catch (reason) {
         setError(
           reason instanceof ApiError
@@ -92,8 +85,8 @@ export function QuickActions({
         await createVacancy({
           title: vacancyTitle.trim(),
           category_id: category,
-          branch_id: branchId ? Number(branchId) : null,
-          requirements: requirements.trim(),
+          branch_id: null,
+          requirements: '',
           description: '',
         })
         setFeedback('Vakansiya yaratildi.')
@@ -244,11 +237,7 @@ export function QuickActions({
           {workflow === 'vacancy' && (
             <>
               <label>
-                <span>Vakansiya nomi</span>
-                <input value={vacancyTitle} onChange={(event) => setVacancyTitle(event.target.value)} />
-              </label>
-              <label>
-                <span>Kategoriya ID</span>
+                <span>Kategoriya</span>
                 {optionsLoading ? (
                   <input value="" disabled placeholder="Yuklanmoqda..." />
                 ) : (
@@ -265,27 +254,29 @@ export function QuickActions({
                   </select>
                 )}
               </label>
+              {(() => {
+                const selectedCat = categories.find(
+                  (c) => String(c.id) === categoryId,
+                )
+                const isSimpleOpenOrHot =
+                  selectedCat &&
+                  (selectedCat.name.toLowerCase().includes("bo'sh") ||
+                    selectedCat.name.toLowerCase().includes('qaynoq'))
+                if (isSimpleOpenOrHot) return null
+                return (
+                  <DepartmentOrgPicker
+                    selectedDepartment={selectedDepartment}
+                    selectedRole={vacancyTitle}
+                    onSelectDepartment={(deptName) =>
+                      setSelectedDepartment(deptName)
+                    }
+                    onSelectRole={(roleTitle) => setVacancyTitle(roleTitle)}
+                  />
+                )
+              })()}
               <label>
-                <span>Filial (ixtiyoriy)</span>
-                {optionsLoading ? (
-                  <input value="" disabled placeholder="Yuklanmoqda..." />
-                ) : (
-                  <select
-                    value={branchId}
-                    onChange={(event) => setBranchId(event.target.value)}
-                  >
-                    <option value="">Filial tanlang</option>
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </label>
-              <label>
-                <span>Talablar</span>
-                <textarea value={requirements} onChange={(event) => setRequirements(event.target.value)} />
+                <span>Vakansiya nomi</span>
+                <input value={vacancyTitle} onChange={(event) => setVacancyTitle(event.target.value)} />
               </label>
             </>
           )}

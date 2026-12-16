@@ -689,13 +689,6 @@ async def menu_handler(message: Message) -> None:
         if text == translate(language, button_key):
             user_branch_options.pop(user_id, None)
             users_viewing_branch_details.discard(user_id)
-            if category_slug in {"hot", "open"}:
-                await show_regular_vacancy_branches(
-                    message,
-                    language,
-                    category_slug,
-                )
-                return
             await show_vacancy_list(message, language, category_slug, empty_key=empty_key)
             return
 

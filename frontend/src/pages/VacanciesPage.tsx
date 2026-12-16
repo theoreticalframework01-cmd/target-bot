@@ -17,16 +17,17 @@ import {
   createVacancyCategory,
   deleteVacancy,
   deleteVacancyCategory,
-  getBranches,
+  getDepartments,
   getVacancies,
   getVacancyCategoriesList,
   updateVacancy,
   updateVacancyCategory,
-  type Branch,
+  type Department,
   type Vacancy,
   type VacancyCategory,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { DepartmentOrgPicker } from '../components/DepartmentOrgPicker'
 
 type VacanciesPageProps = {
   canAdd: boolean
@@ -43,7 +44,7 @@ export function VacanciesPage({
   const [activeTab, setActiveTab] = useState<'vacancies' | 'categories'>('vacancies')
   const [vacancies, setVacancies] = useState<Vacancy[]>([])
   const [categories, setCategories] = useState<VacancyCategory[]>([])
-  const [branches, setBranches] = useState<Branch[]>([])
+  const [departments, setDepartments] = useState<Department[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -54,9 +55,7 @@ export function VacanciesPage({
   const [editingVacancy, setEditingVacancy] = useState<Vacancy | null>(null)
   const [title, setTitle] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [branchId, setBranchId] = useState('')
-  const [description, setDescription] = useState('')
-  const [requirements, setRequirements] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('')
   const [status, setStatus] = useState('active')
   const [isActive, setIsActive] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -77,14 +76,14 @@ export function VacanciesPage({
     setLoading(true)
     setError('')
     try {
-      const [vacRes, catRes, branchRes] = await Promise.all([
+      const [vacRes, catRes, deptRes] = await Promise.all([
         getVacancies(query),
         getVacancyCategoriesList(query),
-        getBranches(''),
+        getDepartments(''),
       ])
       setVacancies(vacRes.results)
       setCategories(catRes.results)
-      setBranches(branchRes.results)
+      setDepartments(deptRes.results)
     } catch (reason) {
       setError(
         reason instanceof ApiError
@@ -105,9 +104,7 @@ export function VacanciesPage({
     setEditingVacancy(null)
     setTitle('')
     setCategoryId(categories[0] ? String(categories[0].id) : '')
-    setBranchId(branches[0] ? String(branches[0].id) : '')
-    setDescription('')
-    setRequirements('')
+    setSelectedDepartment('')
     setStatus('active')
     setIsActive(true)
     setVacancyModalOpen(true)
@@ -121,13 +118,7 @@ export function VacanciesPage({
         ? String(vacancy.category_id)
         : String(categories.find((c) => c.name === vacancy.category)?.id ?? ''),
     )
-    setBranchId(
-      vacancy.branch_id
-        ? String(vacancy.branch_id)
-        : String(branches.find((b) => b.name === vacancy.branch)?.id ?? ''),
-    )
-    setDescription(vacancy.description || '')
-    setRequirements(vacancy.requirements || '')
+    setSelectedDepartment(vacancy.department || '')
     setStatus(vacancy.status || 'active')
     setIsActive(vacancy.is_active)
     setVacancyModalOpen(true)
@@ -142,14 +133,15 @@ export function VacanciesPage({
     setSubmitting(true)
     setError('')
     setFeedback('')
+    const matchedDept = departments.find(
+      (d) => d.name.toLowerCase() === selectedDepartment.trim().toLowerCase(),
+    )
     try {
       if (editingVacancy) {
         await updateVacancy(editingVacancy.id, {
           title: title.trim(),
           category_id: Number(categoryId),
-          branch_id: branchId ? Number(branchId) : null,
-          description: description.trim(),
-          requirements: requirements.trim(),
+          department_id: matchedDept ? matchedDept.id : null,
           status,
           is_active: isActive,
         })
@@ -158,9 +150,9 @@ export function VacanciesPage({
         await createVacancy({
           title: title.trim(),
           category_id: Number(categoryId),
-          branch_id: branchId ? Number(branchId) : null,
-          description: description.trim(),
-          requirements: requirements.trim(),
+          branch_id: null,
+          description: '',
+          requirements: '',
         })
         setFeedback(`"${title.trim()}" vakansiyasi qo'shildi.`)
       }
@@ -510,59 +502,49 @@ export function VacanciesPage({
             </h2>
             <form className="quick-action-form" onSubmit={handleSaveVacancy}>
               <label>
+                Kategoriya *
+                <select
+                  required
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                >
+                  <option value="">Kategoriyani tanlang</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(() => {
+                const selectedCat = categories.find(
+                  (c) => String(c.id) === categoryId,
+                )
+                const isSimpleOpenOrHot =
+                  selectedCat &&
+                  (selectedCat.slug === 'open' ||
+                    selectedCat.slug === 'hot' ||
+                    selectedCat.name.toLowerCase().includes("bo'sh") ||
+                    selectedCat.name.toLowerCase().includes('qaynoq'))
+                if (isSimpleOpenOrHot) return null
+                return (
+                  <DepartmentOrgPicker
+                    selectedDepartment={selectedDepartment}
+                    selectedRole={title}
+                    onSelectDepartment={(deptName) =>
+                      setSelectedDepartment(deptName)
+                    }
+                    onSelectRole={(roleTitle) => setTitle(roleTitle)}
+                  />
+                )
+              })()}
+              <label>
                 Vakansiya nomi *
                 <input
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Masalan: Ingliz tili o'qituvchisi"
-                />
-              </label>
-              <div className="form-grid-2">
-                <label>
-                  Kategoriya *
-                  <select
-                    required
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                  >
-                    <option value="">Tanlang</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Filial
-                  <select
-                    value={branchId}
-                    onChange={(e) => setBranchId(e.target.value)}
-                  >
-                    <option value="">Barcha filiallar</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label>
-                Tavsif
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Vakansiya haqida..."
-                />
-              </label>
-              <label>
-                Talablar
-                <textarea
-                  value={requirements}
-                  onChange={(e) => setRequirements(e.target.value)}
-                  placeholder="Nomzodga qo'yiladigan talablar..."
                 />
               </label>
               {editingVacancy && (

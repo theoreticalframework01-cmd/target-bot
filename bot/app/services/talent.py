@@ -3,6 +3,17 @@
 from bot.app.services.i18n import translate
 
 
+DEFAULT_ORG_DEPARTMENTS = (
+    "O'quv ishlari bo'limi",
+    "Ma'naviy ishlar bo'limi",
+    "Xo'jalik ishlari bo'limi",
+    "Moliyaviy ishlar bo'limi",
+    "Sotuv bo'limi",
+    "Oshxona bo'limi",
+    "Tibbiyot bo'limi",
+    "Rahbariyat (Direktor)",
+)
+
 JOINING_TIME_KEYS = (
     "talent_join_1_2",
     "talent_join_2_4",
@@ -51,11 +62,9 @@ def talent_questionnaire(
     positions = positions or []
     joining = [translate(language, key) for key in JOINING_TIME_KEYS]
     language_levels = [
-        translate(language, "talent_lang_cannot"),
-        translate(language, "talent_lang_beginner"),
-        translate(language, "talent_lang_intermediate"),
-        translate(language, "talent_lang_advanced"),
-        translate(language, "talent_lang_native"),
+        translate(language, "app_option_language_beginner"),
+        translate(language, "app_option_language_intermediate"),
+        translate(language, "app_option_language_proficient"),
     ]
     education_levels = [
         translate(language, f"app_edu_level_{level}")
@@ -109,7 +118,6 @@ def talent_questionnaire(
         ("car", "yes_no", [], True),
         ("motivation", "long_text", [], True),
         ("criminal", "yes_no", [], True),
-        ("medical_exam", "yes_no", [], True),
         ("photo", "photo", [], True),
         ("video", "video", [], True),
         ("learned_about", "single_choice", source_options, True),
@@ -142,7 +150,6 @@ def talent_questionnaire(
         "car": "talent_car",
         "motivation": "talent_motivation",
         "criminal": "talent_criminal",
-        "medical_exam": "talent_medical_exam",
         "photo": "talent_photo",
         "video": "app_question_video",
         "learned_about": "talent_learned_about",
@@ -186,6 +193,8 @@ def build_talent_options() -> tuple[list[str], list[str], list[str]]:
         .values_list("name", flat=True)
         .distinct()
     )
+    if not departments:
+        departments = list(DEFAULT_ORG_DEPARTMENTS)
     positions = list(INTERNSHIP_DIRECTIONS)
     return branches, departments, positions
 

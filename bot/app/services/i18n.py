@@ -468,8 +468,29 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_question_salary": "💰 Kutilayotgan oylik maoshingizni kiriting (so'mda).",
         "app_question_car": "🚗 Shaxsiy avtomobilingiz bormi?",
         "app_question_criminal": "⚖️ Sudlanganmisiz?",
-        "app_question_photo": "📸 Suratingizni yuboring.\nRasm (photo) yoki rasm fayli (image document) ko'rinishida yuboring.",
-        "app_question_video": "🎥 1 daqiqalik tanishtiruv videosini yuboring.\nOddiy video, Telegram videoxabar (dumaloq video) yoki video fayl ko'rinishida yuboring.",
+        "app_question_photo": (
+            "🤵  Rasmingizni yuboring. \n"
+            "(Telefoningizda selfi qilishingiz mumkin)  \n\n"
+            "❗️ Rasmga tushish qoidalari:\n"
+            "- ko'krak qafas va undan tepa qismi rasmga olinishi ✅\n"
+            "- yuzingiz aniq ko'rinishi shart ✅\n"
+            "- rasmlar montaj qilinmagan bo'lishi kerak ✅"
+        ),
+        "app_question_video": (
+            "📹 1 daqiqalik video orqali o‘zingizni tanishtiring!\n\n"
+            "❗️ Video yozib olish qoidalari:\n\n"
+            "Video davomiyligi 1 daqiqa bo‘lishi kerak ✅\n"
+            "-Yuzingiz aniq ko‘rinishi shart ✅\n"
+            "-Tahrir qilinmagan (montajsiz) video -bo‘lishi kerak ✅\n"
+            "-Ovoz aniq eshitilishi muhim ✅\n\n"
+            "⏺️ Quyidagi savollarga aniq va to'liq javob bering:\n\n"
+            "- Qanday yutuqlaringiz bor?\n"
+            "- Ushbu vakansiyaga qaysi jihatlaringiz mos deb o'ylaysiz?\n"
+            "- Qanday tajribangiz bor?\n"
+            "- Nima uchun bizning jamoaga qo‘shilishni xohlaysiz?\n\n"
+            "🎥 Telegramning video formati (dumaloq video) dan foydalanib, bizga video yuborishingiz mumkin.\n\n"
+            "Eslatma: Video tanishtiruv qismi uchun boshqa rasm va audiolar yuborish arizangiz ko'rib chiqish muddatini uzaytiradi."
+        ),
         "app_offer_prompt": "📑 Ommaviy oferta shartlarini qabul qilish.\n\nAvval quyidagi havola orqali to'liq matn bilan tanishing, so'ng shartlarni qabul qilishingizni tasdiqlang.",
         "app_uploaded_files_count": "📎 Yuklangan fayllar: {count} ta",
         "app_option_marital_single": "Turmush qurmagan",
@@ -710,7 +731,9 @@ TALENT_TRANSLATIONS = {
         "talent_salary": "💵 Kutilayotgan ish haqi darajasini (so'mda) ko'rsating",
         "talent_car": "Shaxsiy avtomobilingiz bormi?",
         "talent_motivation": (
-            "Nima uchun aynan sizni ishga olishimiz kerak? Motivatsion xat yozib yuboring."
+            "Nima uchun aynan sizni ishga olishimiz kerak? (Ushbu mavzuda 100 ta "
+            "so'zdan iborat Motivatsion xat yozib yuboring. Diqqat! Bu xat saralov "
+            "jarayonida muhim ahamiyatga ega.)"
         ),
         "talent_invalid_motivation": (
             "Iltimos, motivatsion xat matnini yuboring."
@@ -721,10 +744,12 @@ TALENT_TRANSLATIONS = {
             "taqdim etishga tayyormisiz?"
         ),
         "talent_photo": (
-            "👩 Rasmingizni yuboring.\n"
-            "(Telefoningizda selfi qilishingiz mumkin)\n\n"
-            "❗ Rasmga tushish qoidalari:\n"
-            "Jilvali va aniq suratni yuboring."
+            "🤵  Rasmingizni yuboring. \n"
+            "(Telefoningizda selfi qilishingiz mumkin)  \n\n"
+            "❗️ Rasmga tushish qoidalari:\n"
+            "- ko'krak qafas va undan tepa qismi rasmga olinishi ✅\n"
+            "- yuzingiz aniq ko'rinishi shart ✅\n"
+            "- rasmlar montaj qilinmagan bo'lishi kerak ✅"
         ),
         "talent_learned_about": "❓ Vakansiya haqida qayerdan bildingiz?",
         "talent_offer_prompt": "Ommaviy oferta bilan tanishib chiqing",
