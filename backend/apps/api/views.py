@@ -481,11 +481,16 @@ class VacancyViewSet(viewsets.ModelViewSet):
     ordering_fields = ("title", "created_at", "updated_at")
 
     def get_queryset(self):
-        return (
+        queryset = (
             Vacancy.objects.filter(deleted_at__isnull=True)
             .select_related("category", "branch", "department")
             .prefetch_related("questions")
         )
+        if self.action == "list":
+            queryset = queryset.exclude(
+                category__slug__in=("internship", "reserve", "referral")
+            )
+        return queryset
 
     def perform_create(self, serializer):
         base_slug = slugify(serializer.validated_data["title"]) or "vacancy"

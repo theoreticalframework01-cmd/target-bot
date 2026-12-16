@@ -137,6 +137,7 @@ def delete_category(category_id: int) -> None:
 def list_vacancies() -> list[dict[str, object]]:
     rows = (
         Vacancy.objects.filter(deleted_at__isnull=True)
+        .exclude(category__slug__in=("internship", "reserve", "referral"))
         .select_related("category", "branch", "department")
         .order_by("title", "id")
     )
