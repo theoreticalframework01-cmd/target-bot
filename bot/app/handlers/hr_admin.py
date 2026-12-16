@@ -1189,9 +1189,6 @@ async def _admin_callback_impl(callback: CallbackQuery, state: FSMContext) -> No
             required_fields = (
                 "title",
                 "category_id",
-                "branch_id",
-                "requirements",
-                "description",
             )
             if (
                 details.get("action") != "create_vacancy_confirmation"
@@ -1205,14 +1202,18 @@ async def _admin_callback_impl(callback: CallbackQuery, state: FSMContext) -> No
                 vacancy = await repository.create_vacancy(
                     title=str(details["title"]),
                     category_id=int(details["category_id"]),
-                    branch_id=int(details["branch_id"]),
+                    branch_id=(
+                        int(details["branch_id"])
+                        if details.get("branch_id") is not None
+                        else None
+                    ),
                     department_id=(
                         int(details["department_id"])
                         if details.get("department_id") is not None
                         else None
                     ),
-                    requirements=str(details["requirements"]),
-                    description=str(details["description"]),
+                    requirements=str(details.get("requirements") or ""),
+                    description=str(details.get("description") or ""),
                 )
             except (DatabaseError, ValueError):
                 await state.update_data(action="create_vacancy_confirmation")
@@ -1808,14 +1809,38 @@ async def _admin_callback_impl(callback: CallbackQuery, state: FSMContext) -> No
         if details.get("action") != "create_vacancy_title":
             await callback.answer("Vakansiya qo‘shish bosqichi tugagan.", show_alert=True)
             return
-        await state.update_data(category_id=int(data[2]))
-        branches = await repository.list_branches()
+        cat_id = int(data[2])
+        category = await repository.get_category(cat_id)
+        slug = str(category.get("slug") or "") if category else ""
+        if slug in {"open", "hot"}:
+            await state.update_data(
+                category_id=cat_id,
+                branch_id=None,
+                department_id=None,
+                requirements="",
+                description="",
+                action="create_vacancy_confirmation",
+            )
+            await edit_or_answer(
+                callback.message,
+                "Vakansiya ma’lumotlari tayyor. Saqlaysizmi?",
+                reply_markup=keyboards.vacancy_create_confirm(),
+            )
+            await callback.answer()
+            return
+        await state.update_data(
+            category_id=cat_id,
+            branch_id=None,
+            requirements="",
+            description="",
+        )
+        departments = await repository.list_departments(None)
         await edit_or_answer(
             callback.message,
-            "Filialni tanlang:",
-            reply_markup=keyboards.branch_picker(
-                branches,
-                "createbranch",
+            "Bo‘limni tanlang:",
+            reply_markup=keyboards.department_picker(
+                departments,
+                "createdepartment",
                 await _cancel_callback_data(state),
             ),
         )
@@ -1827,7 +1852,7 @@ async def _admin_callback_impl(callback: CallbackQuery, state: FSMContext) -> No
         departments = await repository.list_departments(int(data[2]))
         await edit_or_answer(
             callback.message,
-            "Bo‘limni tanlang yoki bo‘limsiz davom eting:",
+            "Bo‘limni tanlang:",
             reply_markup=keyboards.department_picker(
                 departments,
                 "createdepartment",
@@ -1839,12 +1864,16 @@ async def _admin_callback_impl(callback: CallbackQuery, state: FSMContext) -> No
 
     if action == "createdepartment":
         dept_id = int(data[2])
-        await state.update_data(department_id=dept_id or None)
-        await _set_input(
-            state,
+        await state.update_data(
+            department_id=dept_id or None,
+            requirements="",
+            description="",
+            action="create_vacancy_confirmation",
+        )
+        await edit_or_answer(
             callback.message,
-            "Vakansiya talablarini yuboring:",
-            action="create_vacancy_requirements",
+            "Vakansiya ma’lumotlari tayyor. Saqlaysizmi?",
+            reply_markup=keyboards.vacancy_create_confirm(),
         )
         await callback.answer()
         return

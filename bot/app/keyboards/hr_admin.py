@@ -7,24 +7,24 @@ def _markup(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+def _chunk_two(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
+    return [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+
+
 def admin_home(new_count: int = 0) -> InlineKeyboardMarkup:
-    new_text = f"🔔 Yangi arizalar ({new_count})" if new_count > 0 else "🔔 Yangi arizalar"
+    new_text = f"🔔 Yangi ({new_count})" if new_count > 0 else "🔔 Yangi arizalar"
     return _markup(
         [
-            [InlineKeyboardButton(text="💼 Vakansiyalar", callback_data="hr:vlist")],
-            [InlineKeyboardButton(text="📥 Arizalar", callback_data="hr:applications")],
-            [InlineKeyboardButton(text=new_text, callback_data="hr:new_applications")],
             [
-                InlineKeyboardButton(
-                    text="📢 Hammaga e'lon qilish",
-                    callback_data="hr:announcement_new",
-                )
+                InlineKeyboardButton(text="💼 Vakansiyalar", callback_data="hr:vlist"),
+                InlineKeyboardButton(text="📥 Arizalar", callback_data="hr:applications"),
             ],
             [
-                InlineKeyboardButton(
-                    text="📚 E'lonlar tarixi",
-                    callback_data="hr:announcements",
-                )
+                InlineKeyboardButton(text=new_text, callback_data="hr:new_applications"),
+                InlineKeyboardButton(text="📢 E'lon berish", callback_data="hr:announcement_new"),
+            ],
+            [
+                InlineKeyboardButton(text="📚 E'lonlar tarixi", callback_data="hr:announcements"),
             ],
         ]
     )
@@ -269,19 +269,20 @@ def application_status_picker(application_id: int) -> InlineKeyboardMarkup:
 
 
 def vacancy_list(vacancies: list[dict[str, object]]) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            InlineKeyboardButton(
-                text=f"{'✅' if row['is_active'] else '⏸'} {row['title']}",
-                callback_data=f"hr:v:{row['id']}",
-            )
-        ]
+    buttons = [
+        InlineKeyboardButton(
+            text=f"{'✅' if row['is_active'] else '⏸'} {row['title']}",
+            callback_data=f"hr:v:{row['id']}",
+        )
         for row in vacancies
     ]
+    rows = _chunk_two(buttons)
     rows.extend(
         [
-            [InlineKeyboardButton(text="➕ Vakansiya qo‘shish", callback_data="hr:vadd")],
-            [InlineKeyboardButton(text="🗂 Kategoriyalar", callback_data="hr:clist")],
+            [
+                InlineKeyboardButton(text="➕ Vakansiya qo‘shish", callback_data="hr:vadd"),
+                InlineKeyboardButton(text="🗂 Kategoriyalar", callback_data="hr:clist"),
+            ],
             [InlineKeyboardButton(text="⬅️ Asosiy menyu", callback_data="hr:home")],
         ]
     )
@@ -458,16 +459,15 @@ def category_picker(
     action: str,
     cancel_callback: str = "hr:cancel",
 ) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            InlineKeyboardButton(
-                text=str(row["name"]),
-                callback_data=f"hr:{action}:{row['id']}",
-            )
-        ]
+    buttons = [
+        InlineKeyboardButton(
+            text=str(row["name"]),
+            callback_data=f"hr:{action}:{row['id']}",
+        )
         for row in categories
         if row["is_active"]
     ]
+    rows = _chunk_two(buttons)
     if not rows:
         rows.append([InlineKeyboardButton(text="⬅️ Panel", callback_data="hr:home")])
     rows.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=cancel_callback)])
@@ -479,15 +479,14 @@ def branch_picker(
     action: str,
     cancel_callback: str = "hr:cancel",
 ) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            InlineKeyboardButton(
-                text=str(row["name"]),
-                callback_data=f"hr:{action}:{row['id']}",
-            )
-        ]
+    buttons = [
+        InlineKeyboardButton(
+            text=str(row["name"]),
+            callback_data=f"hr:{action}:{row['id']}",
+        )
         for row in branches
     ]
+    rows = _chunk_two(buttons)
     if not rows:
         rows.append([InlineKeyboardButton(text="⬅️ Panel", callback_data="hr:home")])
     rows.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=cancel_callback)])
@@ -499,17 +498,20 @@ def department_picker(
     action: str,
     cancel_callback: str = "hr:cancel",
 ) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            InlineKeyboardButton(
-                text=str(row["name"]),
-                callback_data=f"hr:{action}:{row['id']}",
-            )
-        ]
+    buttons = [
+        InlineKeyboardButton(
+            text=str(row["name"]),
+            callback_data=f"hr:{action}:{row['id']}",
+        )
         for row in departments
     ]
-    rows.append([InlineKeyboardButton(text="Bo‘limsiz", callback_data=f"hr:{action}:0")])
-    rows.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=cancel_callback)])
+    rows = _chunk_two(buttons)
+    rows.append(
+        [
+            InlineKeyboardButton(text="Bo‘limsiz", callback_data=f"hr:{action}:0"),
+            InlineKeyboardButton(text="❌ Bekor qilish", callback_data=cancel_callback),
+        ]
+    )
     return _markup(rows)
 
 

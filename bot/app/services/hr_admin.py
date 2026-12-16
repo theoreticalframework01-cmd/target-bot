@@ -158,21 +158,21 @@ def create_vacancy(
     *,
     title: str,
     category_id: int,
-    branch_id: int,
-    department_id: int | None,
-    requirements: str,
-    description: str,
+    branch_id: int | None = None,
+    department_id: int | None = None,
+    requirements: str = "",
+    description: str = "",
 ) -> dict[str, object]:
     if not VacancyCategory.objects.filter(pk=category_id, is_active=True).exists():
         raise ValueError("Select an active category")
-    if not Branch.objects.filter(pk=branch_id).exists():
+    if branch_id is not None and not Branch.objects.filter(pk=branch_id).exists():
         raise ValueError("Select an existing branch")
-    if department_id and not Department.objects.filter(
-        pk=department_id,
-        branch_id=branch_id,
-        is_active=True,
-    ).exists():
-        raise ValueError("Department must belong to the selected branch")
+    if department_id:
+        dept_qs = Department.objects.filter(pk=department_id, is_active=True)
+        if branch_id is not None:
+            dept_qs = dept_qs.filter(branch_id=branch_id)
+        if not dept_qs.exists():
+            raise ValueError("Select an active department")
     base_slug = slugify(title) or "vacancy"
     slug = base_slug
     suffix = 2
@@ -297,12 +297,34 @@ def list_branches() -> list[dict[str, object]]:
 
 
 @sync_to_async
-def list_departments(branch_id: int) -> list[dict[str, object]]:
-    return list(
-        Department.objects.filter(branch_id=branch_id, is_active=True)
-        .order_by("name")
-        .values("id", "name")
-    )
+def list_departments(branch_id: int | None = None) -> list[dict[str, object]]:
+    from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
+
+    if not Department.objects.filter(is_active=True).exists():
+        default_branch = (
+            Branch.objects.filter(pk=branch_id).first()
+            if branch_id is not None
+            else Branch.objects.filter(is_active=True).order_by("id").first()
+        )
+        if default_branch is not None:
+            for dept_name in DEFAULT_ORG_DEPARTMENTS:
+                Department.objects.get_or_create(
+                    branch=default_branch,
+                    name=dept_name,
+                    defaults={"is_active": True},
+                )
+    queryset = Department.objects.filter(is_active=True)
+    if branch_id is not None:
+        branch_rows = list(queryset.filter(branch_id=branch_id).order_by("name").values("id", "name"))
+        if branch_rows:
+            return branch_rows
+    seen: set[str] = set()
+    rows: list[dict[str, object]] = []
+    for row in queryset.order_by("name", "id").values("id", "name"):
+        if row["name"] not in seen:
+            seen.add(str(row["name"]))
+            rows.append(row)
+    return rows
 
 
 @sync_to_async
