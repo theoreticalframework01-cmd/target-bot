@@ -17,11 +17,13 @@ import {
   createVacancyCategory,
   deleteVacancy,
   deleteVacancyCategory,
+  getBranches,
   getDepartments,
   getVacancies,
   getVacancyCategoriesList,
   updateVacancy,
   updateVacancyCategory,
+  type Branch,
   type Department,
   type Vacancy,
   type VacancyCategory,
@@ -44,6 +46,7 @@ export function VacanciesPage({
   const [activeTab, setActiveTab] = useState<'vacancies' | 'categories'>('vacancies')
   const [vacancies, setVacancies] = useState<Vacancy[]>([])
   const [categories, setCategories] = useState<VacancyCategory[]>([])
+  const [branches, setBranches] = useState<Branch[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -55,6 +58,7 @@ export function VacanciesPage({
   const [editingVacancy, setEditingVacancy] = useState<Vacancy | null>(null)
   const [title, setTitle] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [branchId, setBranchId] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
   const [status, setStatus] = useState('active')
   const [isActive, setIsActive] = useState(true)
@@ -76,13 +80,15 @@ export function VacanciesPage({
     setLoading(true)
     setError('')
     try {
-      const [vacRes, catRes, deptRes] = await Promise.all([
+      const [vacRes, catRes, branchRes, deptRes] = await Promise.all([
         getVacancies(query),
         getVacancyCategoriesList(query),
+        getBranches(''),
         getDepartments(''),
       ])
       setVacancies(vacRes.results)
       setCategories(catRes.results)
+      setBranches(branchRes.results)
       setDepartments(deptRes.results)
     } catch (reason) {
       setError(
@@ -104,6 +110,7 @@ export function VacanciesPage({
     setEditingVacancy(null)
     setTitle('')
     setCategoryId(categories[0] ? String(categories[0].id) : '')
+    setBranchId('')
     setSelectedDepartment('')
     setStatus('active')
     setIsActive(true)
@@ -117,6 +124,11 @@ export function VacanciesPage({
       vacancy.category_id
         ? String(vacancy.category_id)
         : String(categories.find((c) => c.name === vacancy.category)?.id ?? ''),
+    )
+    setBranchId(
+      vacancy.branch_id
+        ? String(vacancy.branch_id)
+        : String(branches.find((b) => b.name === vacancy.branch)?.id ?? ''),
     )
     setSelectedDepartment(vacancy.department || '')
     setStatus(vacancy.status || 'active')
@@ -141,6 +153,7 @@ export function VacanciesPage({
         await updateVacancy(editingVacancy.id, {
           title: title.trim(),
           category_id: Number(categoryId),
+          branch_id: branchId ? Number(branchId) : null,
           department_id: matchedDept ? matchedDept.id : null,
           status,
           is_active: isActive,
@@ -150,7 +163,8 @@ export function VacanciesPage({
         await createVacancy({
           title: title.trim(),
           category_id: Number(categoryId),
-          branch_id: null,
+          branch_id: branchId ? Number(branchId) : null,
+          department_id: matchedDept ? matchedDept.id : null,
           description: '',
           requirements: '',
         })
@@ -501,21 +515,37 @@ export function VacanciesPage({
               {editingVacancy ? 'Vakansiyani tahrirlash' : "Yangi vakansiya qo'shish"}
             </h2>
             <form className="quick-action-form" onSubmit={handleSaveVacancy}>
-              <label>
-                Kategoriya *
-                <select
-                  required
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  <option value="">Kategoriyani tanlang</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="form-grid-2">
+                <label>
+                  Kategoriya *
+                  <select
+                    required
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                  >
+                    <option value="">Kategoriyani tanlang</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Filial
+                  <select
+                    value={branchId}
+                    onChange={(e) => setBranchId(e.target.value)}
+                  >
+                    <option value="">Barcha filiallar</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               {(() => {
                 const selectedCat = categories.find(
                   (c) => String(c.id) === categoryId,
