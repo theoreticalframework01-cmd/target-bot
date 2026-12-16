@@ -9,6 +9,7 @@ import {
   type PaginatedResponse,
 } from '../api/client'
 import { ApplicationTable } from '../components/ApplicationTable'
+import { useLanguage } from '../i18n'
 
 const statusOptions = [
   { value: '', label: 'Barcha holatlar' },
@@ -29,6 +30,7 @@ const reviewStatusOptions = [
 ]
 
 export function ApplicationsPage() {
+  const { t } = useLanguage()
   const [data, setData] = useState<PaginatedResponse<ApplicationRow> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -100,8 +102,8 @@ export function ApplicationsPage() {
     <section className="applications-page">
       <div className="module-page__heading employee-page__heading">
         <div>
-          <h1>Arizalar</h1>
-          <p>Ruxsat berilgan arizalar ro‘yxati.</p>
+          <h1>{t('apps_title')}</h1>
+          <p>{t('apps_subtitle')}</p>
         </div>
         <button
           type="button"
@@ -109,7 +111,7 @@ export function ApplicationsPage() {
           onClick={() => void downloadApplicationCsv('all')}
         >
           <Download size={16} />
-          <span>CSV yuklab olish</span>
+          <span>{t('apps_csv')}</span>
         </button>
       </div>
 
@@ -119,12 +121,12 @@ export function ApplicationsPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Nomzod, vakansiya yoki filial..."
+            placeholder={t('apps_search_placeholder')}
             aria-label="Arizalarni qidirish"
           />
         </label>
         <label>
-          <span>Ko‘rib chiqish holati</span>
+          <span>{t('apps_review_status')}</span>
           <select
             value={reviewStatus}
             onChange={(event) => setReviewStatus(event.target.value)}

@@ -24,6 +24,7 @@ import {
   type Department,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useLanguage } from '../i18n'
 
 type BranchesPageProps = {
   canAdd: boolean
@@ -36,6 +37,7 @@ export function BranchesPage({
   canChange,
   canDelete = canChange,
 }: BranchesPageProps) {
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState<'branches' | 'departments'>('branches')
   const [branches, setBranches] = useState<Branch[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -252,9 +254,9 @@ export function BranchesPage({
     <section className="admin-crud-page">
       <div className="admin-crud-page__header">
         <div>
-          <h1 className="page-title">Filiallar va bo'limlar</h1>
+          <h1 className="page-title">{t('branches_title')}</h1>
           <p className="admin-crud-page__subtitle">
-            Telegram bot va HR platformadagi barcha filiallar, lokatsiyalar va bo'limlarni boshqaring.
+            {t('branches_subtitle')}
           </p>
         </div>
 
@@ -266,7 +268,7 @@ export function BranchesPage({
               onClick={openCreateBranch}
             >
               <Plus size={16} />
-              <span>Yangi filial</span>
+              <span>{t('branches_new')}</span>
             </button>
           )}
           {canAdd && activeTab === 'departments' && (
@@ -277,7 +279,7 @@ export function BranchesPage({
               disabled={branches.length === 0}
             >
               <Plus size={16} />
-              <span>Yangi bo'lim</span>
+              <span>{t('departments_new')}</span>
             </button>
           )}
         </div>
@@ -290,7 +292,7 @@ export function BranchesPage({
           onClick={() => setActiveTab('branches')}
         >
           <Building2 size={16} />
-          <span>Filiallar ({branches.length})</span>
+          <span>{t('branches_tab')} ({branches.length})</span>
         </button>
         <button
           type="button"
@@ -298,7 +300,7 @@ export function BranchesPage({
           onClick={() => setActiveTab('departments')}
         >
           <Layers size={16} />
-          <span>Bo'limlar ({departments.length})</span>
+          <span>{t('departments_tab')} ({departments.length})</span>
         </button>
       </div>
 
@@ -317,13 +319,13 @@ export function BranchesPage({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               activeTab === 'branches'
-                ? "Filial nomi, manzil yoki telefon bo'yicha qidirish..."
-                : "Bo'lim yoki filial nomi bo'yicha qidirish..."
+                ? t('branches_search')
+                : t('departments_search')
             }
           />
         </div>
         <button type="submit" className="btn-3d-secondary">
-          Qidirish
+          {t('common_search')}
         </button>
       </form>
 
@@ -332,14 +334,13 @@ export function BranchesPage({
 
       {loading ? (
         <div className="panel card-3d">
-          <p className="dashboard__loading">Ma'lumotlar yuklanmoqda...</p>
+          <p className="dashboard__loading">{t('common_loading')}</p>
         </div>
       ) : activeTab === 'branches' ? (
         branches.length === 0 ? (
           <div className="panel card-3d admin-empty">
             <Building2 size={32} />
-            <strong>Filiallar topilmadi</strong>
-            <p>Botda filiallar ko'rinishi uchun kamida bitta faol filial qo'shing.</p>
+            <strong>{t('branches_empty')}</strong>
           </div>
         ) : (
           <div className="cards-3d-grid">
@@ -356,7 +357,7 @@ export function BranchesPage({
                         branch.is_active ? 'pill-status--active' : 'pill-status--inactive'
                       }`}
                     >
-                      {branch.is_active ? 'Faol' : 'Nofaol'}
+                      {branch.is_active ? t('common_active') : t('common_inactive')}
                     </span>
                   </div>
                 </div>
@@ -364,7 +365,7 @@ export function BranchesPage({
                 <div className="entity-card-3d__meta">
                   <p>
                     <MapPin size={14} />
-                    <span>{branch.address || 'Manzil kiritilmagan'}</span>
+                    <span>{branch.address || '—'}</span>
                   </p>
                   {branch.phone && (
                     <p>
@@ -396,14 +397,14 @@ export function BranchesPage({
                         onClick={() => openEditBranch(branch)}
                       >
                         <Pencil size={14} />
-                        <span>Tahrirlash</span>
+                        <span>{t('common_edit')}</span>
                       </button>
                       <button
                         type="button"
                         className="btn-chip"
                         onClick={() => void handleToggleBranch(branch)}
                       >
-                        {branch.is_active ? 'Nofaol qilish' : 'Faollashtirish'}
+                        {branch.is_active ? t('common_deactivate') : t('common_activate')}
                       </button>
                     </>
                   )}

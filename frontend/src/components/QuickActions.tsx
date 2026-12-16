@@ -18,6 +18,7 @@ import {
 } from '../api/client'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DepartmentOrgPicker } from './DepartmentOrgPicker'
+import { useLanguage } from '../i18n'
 
 type QuickActionsProps = {
   period: string
@@ -32,6 +33,7 @@ export function QuickActions({
   isOwner,
   permissions,
 }: QuickActionsProps) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [workflow, setWorkflow] = useState<Workflow>(null)
   const [busy, setBusy] = useState(false)
@@ -147,25 +149,29 @@ export function QuickActions({
 
   const actions = [
     {
-      label: 'Yangi vakansiya qo‘shish',
+      id: 'vacancy',
+      label: t('qa_add_vacancy'),
       icon: BriefcaseBusiness,
       tone: 'red',
       onClick: () => setWorkflow('vacancy'),
     },
     {
-      label: "E'lon yaratish",
+      id: 'announcement',
+      label: t('qa_announcement'),
       icon: Megaphone,
       tone: 'blue',
-      onClick: () => setWorkflow('announcement'),
+      onClick: () => navigate('/announcements'),
     },
     {
-      label: "Xodim qo‘shish",
+      id: 'employee',
+      label: t('qa_add_employee'),
       icon: UserPlus,
       tone: 'green',
       onClick: () => setWorkflow('employee'),
     },
     {
-      label: 'Hisobot olish (CSV)',
+      id: 'csv',
+      label: t('qa_csv'),
       icon: Download,
       tone: 'purple',
       onClick: () => void exportCsv(),
@@ -181,14 +187,14 @@ export function QuickActions({
         <div className="dashboard__error">{error}</div>
       )}
       <section className="quick-actions" aria-label="Tezkor amallar">
-        {actions.map(({ label, icon: Icon, tone, onClick }) => (
+        {actions.map(({ id, label, icon: Icon, tone, onClick }) => (
           <button
-            key={label}
+            key={id}
             type="button"
             className="quick-action"
             disabled={busy}
             onClick={() => {
-              if (label === 'Yangi vakansiya qo‘shish') {
+              if (id === 'vacancy') {
                 if (
                   !permissions.includes('vacancies.add_vacancy')
                 ) {
@@ -196,7 +202,7 @@ export function QuickActions({
                   return
                 }
                 void openWorkflow('vacancy')
-              } else if (label === "E'lon yaratish") {
+              } else if (id === 'announcement') {
                 if (
                   !isOwner &&
                   !permissions.includes('applications.add_announcement')
@@ -205,7 +211,7 @@ export function QuickActions({
                   return
                 }
                 navigate('/announcements')
-              } else if (label === "Xodim qo‘shish") {
+              } else if (id === 'employee') {
                 if (!isOwner) {
                   setError('Xodim qo‘shish faqat Platforma egasiga ruxsat berilgan.')
                   return

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useLanguage } from '../i18n'
 import {
   ApiError,
   getApplication,
@@ -24,6 +25,7 @@ function isNumericId(value: string): boolean {
 }
 
 export function GlobalSearch() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const containerRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
@@ -187,7 +189,7 @@ export function GlobalSearch() {
         <input
           type="search"
           aria-label="Nomzod, ariza yoki vakansiya qidirish"
-          placeholder="Nomzod, ariza yoki vakansiya qidirish..."
+          placeholder={t('common_search_global')}
           value={query}
           onFocus={() => setOpen(true)}
           onChange={(event) => {

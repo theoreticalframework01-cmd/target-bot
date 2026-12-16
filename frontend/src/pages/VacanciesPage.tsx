@@ -30,6 +30,7 @@ import {
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DepartmentOrgPicker } from '../components/DepartmentOrgPicker'
+import { useLanguage } from '../i18n'
 
 type VacanciesPageProps = {
   canAdd: boolean
@@ -42,6 +43,7 @@ export function VacanciesPage({
   canChange,
   canDelete = canChange,
 }: VacanciesPageProps) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<'vacancies' | 'categories'>('vacancies')
   const [vacancies, setVacancies] = useState<Vacancy[]>([])
@@ -279,9 +281,9 @@ export function VacanciesPage({
     <section className="admin-crud-page">
       <div className="admin-crud-page__header">
         <div>
-          <h1 className="page-title">Vakansiyalar va kategoriyalar</h1>
+          <h1 className="page-title">{t('vacancies_title')}</h1>
           <p className="admin-crud-page__subtitle">
-            Botda ko'rinadigan barcha vakansiyalar va yo'nalish kategoriyalarini ilovadan boshqaring.
+            {t('vacancies_subtitle')}
           </p>
         </div>
 
@@ -293,7 +295,7 @@ export function VacanciesPage({
               onClick={openCreateVacancy}
             >
               <Plus size={16} />
-              <span>Yangi vakansiya</span>
+              <span>{t('vacancies_new')}</span>
             </button>
           )}
           {canAdd && activeTab === 'categories' && (
@@ -303,7 +305,7 @@ export function VacanciesPage({
               onClick={openCreateCat}
             >
               <Plus size={16} />
-              <span>Yangi kategoriya</span>
+              <span>{t('categories_new')}</span>
             </button>
           )}
         </div>
@@ -316,7 +318,7 @@ export function VacanciesPage({
           onClick={() => setActiveTab('vacancies')}
         >
           <BriefcaseBusiness size={16} />
-          <span>Vakansiyalar ({vacancies.length})</span>
+          <span>{t('vacancies_tab')} ({vacancies.length})</span>
         </button>
         <button
           type="button"
@@ -324,7 +326,7 @@ export function VacanciesPage({
           onClick={() => setActiveTab('categories')}
         >
           <FolderKanban size={16} />
-          <span>Kategoriyalar ({categories.length})</span>
+          <span>{t('categories_tab')} ({categories.length})</span>
         </button>
       </div>
 
@@ -341,11 +343,11 @@ export function VacanciesPage({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Nomi, kategoriya yoki filial bo'yicha qidirish..."
+            placeholder={t('vacancies_search')}
           />
         </div>
         <button type="submit" className="btn-3d-secondary">
-          Qidirish
+          {t('common_search')}
         </button>
       </form>
 
@@ -354,14 +356,13 @@ export function VacanciesPage({
 
       {loading ? (
         <div className="panel card-3d">
-          <p className="dashboard__loading">Ma'lumotlar yuklanmoqda...</p>
+          <p className="dashboard__loading">{t('common_loading')}</p>
         </div>
       ) : activeTab === 'vacancies' ? (
         vacancies.length === 0 ? (
           <div className="panel card-3d admin-empty">
             <BriefcaseBusiness size={32} />
-            <strong>Vakansiyalar topilmadi</strong>
-            <p>Yangi vakansiya qo'shish tugmasini bosing.</p>
+            <strong>{t('vacancies_empty')}</strong>
           </div>
         ) : (
           <div className="cards-3d-grid">
@@ -378,7 +379,7 @@ export function VacanciesPage({
                         vacancy.is_active ? 'pill-status--active' : 'pill-status--inactive'
                       }`}
                     >
-                      {vacancy.is_active ? 'Faol' : 'Nofaol'}
+                      {vacancy.is_active ? t('common_active') : t('common_inactive')}
                     </span>
                   </div>
                 </div>
@@ -386,11 +387,11 @@ export function VacanciesPage({
                 <div className="entity-card-3d__meta">
                   <p>
                     <Tag size={14} />
-                    <span>{vacancy.category || 'Kategoriyasiz'}</span>
+                    <span>{vacancy.category || t('vacancies_no_category')}</span>
                   </p>
                   <p>
                     <Building2 size={14} />
-                    <span>{vacancy.branch || 'Barcha filiallar'}</span>
+                    <span>{vacancy.branch || t('common_all_branches')}</span>
                   </p>
                   {vacancy.description && (
                     <p className="entity-card-3d__desc">{vacancy.description}</p>
@@ -404,7 +405,7 @@ export function VacanciesPage({
                     onClick={() => navigate(`/vacancies/${vacancy.id}`)}
                   >
                     <Eye size={14} />
-                    <span>Ko'rish</span>
+                    <span>{t('common_view')}</span>
                   </button>
                   {canChange && (
                     <>
@@ -414,14 +415,14 @@ export function VacanciesPage({
                         onClick={() => openEditVacancy(vacancy)}
                       >
                         <Pencil size={14} />
-                        <span>Tahrirlash</span>
+                        <span>{t('common_edit')}</span>
                       </button>
                       <button
                         type="button"
                         className="btn-chip"
                         onClick={() => void handleToggleVacancy(vacancy)}
                       >
-                        {vacancy.is_active ? "O'chirish" : 'Yoqish'}
+                        {vacancy.is_active ? t('common_disable') : t('common_enable')}
                       </button>
                     </>
                   )}

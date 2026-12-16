@@ -9,8 +9,10 @@ import {
   type PaginatedResponse,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useLanguage } from '../i18n'
 
 export function EmployeeManagementPage() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const [employees, setEmployees] = useState<
     PaginatedResponse<Employee> | null
@@ -109,8 +111,8 @@ export function EmployeeManagementPage() {
     <section className="module-page employee-page">
       <div className="module-page__heading employee-page__heading">
         <div>
-          <h1>Xodimlar</h1>
-          <p>Super Admin tomonidan boshqariladigan HR Admin xodimlari.</p>
+          <h1>{t('employees_title')}</h1>
+          <p>{t('employees_subtitle')}</p>
         </div>
         <button
           type="button"
@@ -124,7 +126,7 @@ export function EmployeeManagementPage() {
           }}
         >
           <UserPlus size={17} />
-          Yangi xodim
+          {t('employees_new')}
         </button>
       </div>
 
@@ -141,32 +143,31 @@ export function EmployeeManagementPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Ism yoki login..."
+            placeholder={t('employees_search')}
             aria-label="Xodimlarni qidirish"
           />
         </label>
         <label>
-          <span>Holat</span>
+          <span>{t('employees_status')}</span>
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="">Barcha holatlar</option>
-            <option value="active">Faol</option>
-            <option value="inactive">Faolsiz</option>
+            <option value="">{t('apps_all_statuses')}</option>
+            <option value="active">{t('common_active')}</option>
+            <option value="inactive">{t('common_inactive')}</option>
           </select>
         </label>
-        <button type="submit">Qidirish</button>
+        <button type="submit">{t('common_search')}</button>
       </form>
 
       <div className="module-page__panel">
         {loading && (
-          <div className="module-page__state">Xodimlar yuklanmoqda...</div>
+          <div className="module-page__state">{t('common_loading')}</div>
         )}
         {!loading && !error && employees && employees.results.length === 0 && (
           <div className="module-page__state">
-            <strong>Xodimlar yo‘q</strong>
-            <span>Yangi xodim yaratish mumkin.</span>
+            <strong>{t('employees_empty')}</strong>
           </div>
         )}
         {!loading && employees && employees.results.length > 0 && (
@@ -175,9 +176,9 @@ export function EmployeeManagementPage() {
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Ism va Familiya</th>
-                  <th>Login</th>
-                  <th>Holat</th>
+                  <th>{t('employees_col_name')}</th>
+                  <th>{t('employees_col_login')}</th>
+                  <th>{t('employees_col_status')}</th>
                 </tr>
               </thead>
               <tbody>

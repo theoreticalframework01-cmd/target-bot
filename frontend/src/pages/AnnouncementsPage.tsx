@@ -19,8 +19,10 @@ import {
   type Candidate,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useLanguage } from '../i18n'
 
 export function AnnouncementsPage() {
+  const { t } = useLanguage()
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([])
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [loading, setLoading] = useState(true)
@@ -145,9 +147,9 @@ export function AnnouncementsPage() {
     <section className="admin-crud-page">
       <div className="admin-crud-page__header">
         <div>
-          <h1 className="page-title">E'lonlar va xabar yuborish</h1>
+          <h1 className="page-title">{t('announcements_title')}</h1>
           <p className="admin-crud-page__subtitle">
-            Rasm, video yoki fayl yuklab, tagiga matn yozib Telegram bot orqali hammaga yoki muayyan ID ga yuboring.
+            {t('announcements_subtitle')}
           </p>
         </div>
       </div>
@@ -157,7 +159,7 @@ export function AnnouncementsPage() {
 
       <div className="panel card-3d announcement-composer">
         <div className="announcement-composer__section">
-          <span className="announcement-composer__label">1. Kimga yuborilsin?</span>
+          <span className="announcement-composer__label">{t('ann_step_target')}</span>
           <div className="announcement-target-grid">
             <button
               type="button"
@@ -167,7 +169,7 @@ export function AnnouncementsPage() {
               onClick={() => setTargetMode('all')}
             >
               <Users size={18} />
-              <span>Hamma uchun</span>
+              <span>{t('ann_target_all')}</span>
             </button>
             <button
               type="button"
@@ -177,7 +179,7 @@ export function AnnouncementsPage() {
               onClick={() => setTargetMode('single')}
             >
               <User size={18} />
-              <span>ID orqali (1 kishiga)</span>
+              <span>{t('ann_target_single')}</span>
             </button>
           </div>
         </div>
@@ -213,7 +215,7 @@ export function AnnouncementsPage() {
 
         <div className="announcement-composer__section">
           <span className="announcement-composer__label">
-            2. Media fayl yuklash (rasm, video yoki hujjat — ixtiyoriy)
+            {t('ann_step_media')}
           </span>
           <input
             ref={fileInputRef}
@@ -229,7 +231,7 @@ export function AnnouncementsPage() {
               onClick={() => fileInputRef.current?.click()}
             >
               <ImagePlus size={22} />
-              <span>Rasm, video yoki fayl tanlash uchun bosing</span>
+              <span>{t('ann_media_drop')}</span>
             </button>
           ) : (
             <div className="announcement-media-preview">
@@ -260,12 +262,12 @@ export function AnnouncementsPage() {
 
         <div className="announcement-composer__section">
           <label className="announcement-field">
-            <span>3. E'lon matni (media tagiga yoziladi)</span>
+            <span>{t('ann_step_text')}</span>
             <textarea
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Xabar matnini yozing..."
+              placeholder={t('ann_text_placeholder')}
             />
           </label>
         </div>
@@ -281,7 +283,7 @@ export function AnnouncementsPage() {
               if (fileInputRef.current) fileInputRef.current.value = ''
             }}
           >
-            Bekor qilish
+            {t('common_cancel')}
           </button>
           <button
             type="button"
@@ -290,20 +292,20 @@ export function AnnouncementsPage() {
             disabled={sending}
           >
             <Send size={16} />
-            <span>{sending ? 'Yuborilmoqda...' : 'Yuborish'}</span>
+            <span>{sending ? t('ann_sending') : t('ann_send')}</span>
           </button>
         </div>
       </div>
 
-      <h2 className="announcement-history-title">Yuborilgan e'lonlar ({announcements.length})</h2>
+      <h2 className="announcement-history-title">{t('ann_history')} ({announcements.length})</h2>
       {loading ? (
         <div className="panel card-3d">
-          <p className="dashboard__loading">Yuklanmoqda...</p>
+          <p className="dashboard__loading">{t('common_loading')}</p>
         </div>
       ) : announcements.length === 0 ? (
         <div className="panel card-3d admin-empty">
           <Megaphone size={28} />
-          <strong>Hali e'lonlar yuborilmagan</strong>
+          <strong>{t('ann_empty')}</strong>
         </div>
       ) : (
         <div className="cards-3d-grid">
