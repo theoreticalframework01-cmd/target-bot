@@ -710,12 +710,10 @@ TALENT_TRANSLATIONS = {
         "talent_salary": "💵 Kutilayotgan ish haqi darajasini (so'mda) ko'rsating",
         "talent_car": "Shaxsiy avtomobilingiz bormi?",
         "talent_motivation": (
-            "Nima uchun aynan sizni ishga olishimiz kerak? (Ushbu mavzuda 100 ta "
-            "so'zdan iborat Motivation xat yozib yuboring. Diqqat! Bu xat saralov "
-            "jarayonida muhim ahamiyatga ega.)"
+            "Nima uchun aynan sizni ishga olishimiz kerak? Motivatsion xat yozib yuboring."
         ),
         "talent_invalid_motivation": (
-            "Motivatsion xat aynan 100 ta so'zdan iborat bo'lishi kerak."
+            "Iltimos, motivatsion xat matnini yuboring."
         ),
         "talent_criminal": "Sudlanganmisiz?",
         "talent_medical_exam": (
@@ -785,11 +783,10 @@ TALENT_TRANSLATIONS = {
         "talent_salary": "💵 Укажите ожидаемый уровень заработной платы (в сумах)",
         "talent_car": "У вас есть личный автомобиль?",
         "talent_motivation": (
-            "Почему именно вас следует принять на работу? Напишите мотивационное "
-            "письмо на 100 слов по этой теме. Внимание! Это письмо важно для отбора."
+            "Почему именно вас следует принять на работу? Напишите мотивационное письмо."
         ),
         "talent_invalid_motivation": (
-            "Мотивационное письмо должно состоять ровно из 100 слов."
+            "Пожалуйста, отправьте текст мотивационного письма."
         ),
         "talent_criminal": "Были ли вы осуждены?",
         "talent_medical_exam": (
@@ -860,12 +857,10 @@ TALENT_TRANSLATIONS = {
         "talent_salary": "💵 Enter your expected salary level (in soums)",
         "talent_car": "Do you have a personal car?",
         "talent_motivation": (
-            "Why should we hire you specifically? Write a 100-word motivation "
-            "letter on this topic. Attention: this letter is important in the "
-            "selection process."
+            "Why should we hire you specifically? Write a motivation letter."
         ),
         "talent_invalid_motivation": (
-            "Your motivation letter must contain exactly 100 words."
+            "Please enter your motivation letter."
         ),
         "talent_criminal": "Have you ever been convicted?",
         "talent_medical_exam": (

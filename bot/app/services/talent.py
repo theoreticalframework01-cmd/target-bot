@@ -164,9 +164,9 @@ def talent_questionnaire(
 
 
 def validate_talent_motivation(text: str) -> str:
-    """Require the screenshot's 100-word motivation letter without changing its text."""
+    """Accept any non-empty motivation text without word-count restrictions."""
     normalized = text.strip()
-    if len(normalized.split()) != 100:
+    if not normalized:
         raise ValueError("talent_invalid_motivation")
     return normalized
 

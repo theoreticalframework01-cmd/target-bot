@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { NavigationItem } from '../App'
 import { TargetLogo } from './TargetLogo'
+import { InstallAppButton } from './InstallAppButton'
 
 type SidebarProps = {
   activeItem: NavigationItem
@@ -79,6 +80,10 @@ export function Sidebar({
             </button>
           ))}
         </nav>
+
+        <div className="sidebar__footer-install">
+          <InstallAppButton />
+        </div>
 
         <div className="sidebar__owner">
           <div className="sidebar__owner-avatar">
