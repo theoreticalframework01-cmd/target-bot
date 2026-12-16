@@ -36,6 +36,7 @@ from bot.app.services.referral import (
 from bot.app.services.talent import (
     build_talent_options,
     load_dynamic_talent_questions,
+    positions_for_department,
     talent_questionnaire,
     validate_talent_motivation,
 )
@@ -589,20 +590,28 @@ def _choices(item, language, selected=(), step: int | None = None, can_to_summar
         yes_label = translate(language, "app_yes")
         no_label = translate(language, "app_no")
         rows = [
-            [KeyboardButton(text=f"✅ {yes_label}")],
-            [KeyboardButton(text=f"❌ {no_label}")],
+            [
+                KeyboardButton(text=f"✅ {yes_label}"),
+                KeyboardButton(text=f"❌ {no_label}"),
+            ],
         ]
     elif item["type"] == "offer":
         rows = [[KeyboardButton(text=_offer_accept_text(item, language))]]
     else:
-        rows = [[KeyboardButton(text=str(option))] for option in options]
-    if step and step > 0:
-        rows.append([KeyboardButton(text=translate(language, "app_back_question"))])
+        if any(len(str(option)) > 36 for option in options):
+            rows = [[KeyboardButton(text=str(option))] for option in options]
+        else:
+            btns = [KeyboardButton(text=str(option)) for option in options]
+            rows = [btns[i : i + 2] for i in range(0, len(btns), 2)]
     if item["type"] != "offer" and not item["required"]:
         rows.append([KeyboardButton(text=translate(language, "app_skip"))])
     if can_to_summary:
         rows.append([KeyboardButton(text=translate(language, "app_to_summary"))])
-    rows.append([KeyboardButton(text=translate(language, "app_main_menu"))])
+    nav_row: list[KeyboardButton] = []
+    if step and step > 0:
+        nav_row.append(KeyboardButton(text=translate(language, "app_back_question")))
+    nav_row.append(KeyboardButton(text=translate(language, "app_main_menu")))
+    rows.append(nav_row)
     return ReplyKeyboardMarkup(
         keyboard=rows,
         resize_keyboard=True,
@@ -647,7 +656,15 @@ async def _render(
             internship_questionnaire(),
         )
     elif app.get("category_slug") == "referral":
-        branches, positions = await sync_to_async(build_referral_options)()
+        branches, _ = await sync_to_async(build_referral_options)()
+        selected_department = (
+            app.get("answers", {})
+            .get("referral:candidate_department", {})
+            .get("answer")
+        )
+        positions = positions_for_department(
+            str(selected_department) if selected_department else None
+        )
         sync_status = await repo.sync_referral_draft_questionnaire(
             app["id"],
             user_id,
@@ -1153,7 +1170,12 @@ async def start_internship_application(
 
 
 async def _talent_snapshot(app: dict) -> list[dict[str, object]]:
-    branches, departments, positions = await sync_to_async(build_talent_options)()
+    branches, departments, _ = await sync_to_async(build_talent_options)()
+    answers = app.get("answers", {})
+    selected_department = answers.get("talent:department", {}).get("answer")
+    positions = positions_for_department(
+        str(selected_department) if selected_department else None
+    )
     snapshot = talent_questionnaire(
         app["language"],
         branches,
@@ -1163,8 +1185,7 @@ async def _talent_snapshot(app: dict) -> list[dict[str, object]]:
     if app.get("step", 0) < len(snapshot):
         return snapshot
 
-    answers = app.get("answers", {})
-    department = answers.get("talent:department", {}).get("answer")
+    department = selected_department
     position = answers.get("talent:position", {}).get("answer")
     dynamic_questions = await sync_to_async(load_dynamic_talent_questions)(
         app["language"],

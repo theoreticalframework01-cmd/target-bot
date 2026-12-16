@@ -14,6 +14,139 @@ DEFAULT_ORG_DEPARTMENTS = (
     "Rahbariyat (Direktor)",
 )
 
+DEPARTMENT_POSITIONS: dict[str, tuple[str, ...]] = {
+    "O'quv ishlari bo'limi": (
+        "O'IBDO' (zavuch)",
+        "Ta'lim sifati nazoratchisi",
+        "Matematika",
+        "Fizika",
+        "Kimyo",
+        "Biologiya",
+        "Tabiiy fan (SCIENCE)",
+        "Ingliz tili",
+        "Ingliz tili — boshlang'ich",
+        "IELTS instruktor",
+        "SAT ustozi",
+        "Rus tili",
+        "O'zbek tili (rus sinflar)",
+        "Ona tili va adabiyot",
+        "Arab tili",
+        "Xitoy tili",
+        "Tarix",
+        "Geografiya",
+        "Huquq",
+        "Tarbiya fani",
+        "Informatika-IT",
+        "Robototexnika",
+        "Boshlang'ich (o'zb) sinf",
+        "Boshlang'ich (rus) sinf",
+        "Boshlang'ich sinf (ingliz tili)",
+        "0-sinf (o'zb)",
+        "0-sinf (rus)",
+        "0-sinf (ing)",
+        "Tasviriy san'at",
+        "Musiqa o'qituvchisi",
+        "Kulolchilik",
+        "Mehnat (o'g'il bolalar)",
+        "Mehnat (qizlar)",
+        "Jismoniy tarbiya (o'g'il bolalar uchun)",
+        "Jismoniy tarbiya (qizlar uchun)",
+        "Gimnastika",
+        "Shaxmat",
+        "Kutubxonachi",
+    ),
+    "Ma'naviy ishlar bo'limi": (
+        "Tarbiyaviy ishlar bo'yicha direktor o'rinbosari",
+        "Psixolog",
+        "Logoped",
+        "School Counselor",
+        "School Counselor Assistant",
+        "Tyutor",
+        "Kurator (boshlang'ich)",
+        "Kurator (o'rta sinflar uchun)",
+        "Kurator (yuqori)",
+        "Kurator (erkak nomzod)",
+        "Tarbiyachi",
+        "Tarbiyachi yordamchisi",
+        "Yotoqxona tarbiyachisi (o'g'il bolalar)",
+        "Yotoqxona tarbiyachisi (qizlar)",
+        "Event Menejer",
+        "Happiness manager",
+    ),
+    "Xo'jalik ishlari bo'limi": (
+        "Xo'jalik mudiri",
+        "Ta'minotchi",
+        "IT mutaxassisi",
+        "Frontend dasturchi",
+        "Xavfsizlik va servis xodimi",
+        "Xavfsizlik va servis xodimi (ayol)",
+        "Monitoring va servis xodimi",
+        "Monitoring va servis xodimi (ayol)",
+        "Tozalik xodimi",
+        "Bosmaxona xodimi",
+    ),
+    "Moliyaviy ishlar bo'limi": (
+        "Moliyaviy ishlar bo'yicha direktor o'rinbosari",
+        "Buxgalter",
+        "Kassir",
+    ),
+    "Sotuv bo'limi": (
+        "Sotuv bo'limi rahbari",
+        "Sotuv menejeri",
+        "Administrator",
+        "Operator",
+        "Rekruter",
+        "Kadr inspektori",
+        "HR brend-menejer",
+        "HR marketing",
+        "Yangi loyiha menejeri",
+    ),
+    "Oshxona bo'limi": (
+        "Bosh oshpaz",
+        "Oshpaz",
+        "Oshpaz yordamchisi",
+        "Pishiriqchi",
+        "Oshxona xodimi (idish yuvuvchi)",
+    ),
+    "Tibbiyot bo'limi": (
+        "Shifokor",
+        "Hamshira",
+    ),
+    "Rahbariyat (Direktor)": (
+        "Maktab direktori",
+        "AK bo'yicha direktor o'rinbosari",
+        "O'quv ishlari bo'yicha direktor o'rinbosari",
+        "Ma'naviy ishlar bo'yicha direktor o'rinbosari",
+    ),
+}
+
+
+def _normalize_dept_key(name: str) -> str:
+    return (
+        name.strip()
+        .lower()
+        .replace("‘", "'")
+        .replace("’", "'")
+        .replace("`", "'")
+    )
+
+
+def positions_for_department(department: str | None) -> list[str]:
+    """Return positions belonging to the selected department, or all positions if unknown."""
+    if department:
+        target = _normalize_dept_key(department)
+        for dept_name, roles in DEPARTMENT_POSITIONS.items():
+            if _normalize_dept_key(dept_name) == target:
+                return list(roles)
+    all_roles: list[str] = []
+    seen: set[str] = set()
+    for roles in DEPARTMENT_POSITIONS.values():
+        for role in roles:
+            if role not in seen:
+                seen.add(role)
+                all_roles.append(role)
+    return all_roles
+
 JOINING_TIME_KEYS = (
     "talent_join_1_2",
     "talent_join_2_4",
