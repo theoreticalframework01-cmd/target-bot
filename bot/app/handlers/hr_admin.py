@@ -391,6 +391,18 @@ async def _show_application(callback: CallbackQuery, application_id: int) -> Non
     if not row:
         await callback.answer("Ariza topilmadi.", show_alert=True)
         return
+    if str(row.get("hr_status", "")) == "new":
+        admin_username = (
+            (callback.from_user.username or str(callback.from_user.id))
+            if callback.from_user
+            else ""
+        )
+        if await app_repo.update_application_hr_status(
+            application_id,
+            "reviewing",
+            admin_username,
+        ):
+            row["hr_status"] = "reviewing"
 
     name = " ".join(filter(None, [row.get("first_name"), row.get("last_name")])).strip()
     if not name:

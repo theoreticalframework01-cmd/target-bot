@@ -394,7 +394,9 @@ export async function getVacancy(id: number): Promise<Vacancy> {
 }
 
 export async function getApplication(id: number): Promise<ApplicationDetail> {
-  return apiFetch<ApplicationDetail>(`/api/applications/${id}/`)
+  const detail = await apiFetch<ApplicationDetail>(`/api/applications/${id}/`)
+  window.dispatchEvent(new Event('targethr-notifications-refresh'))
+  return detail
 }
 
 export type ApplicationStatusChange = {
@@ -425,13 +427,15 @@ export async function changeApplicationReviewStatus(
   id: number,
   review_status: string,
 ): Promise<ApplicationReviewStatusChange> {
-  return apiFetch<ApplicationReviewStatusChange>(
+  const res = await apiFetch<ApplicationReviewStatusChange>(
     `/api/applications/${id}/review-status/`,
     {
       method: 'PATCH',
       body: JSON.stringify({ review_status }),
     },
   )
+  window.dispatchEvent(new Event('targethr-notifications-refresh'))
+  return res
 }
 
 export async function getModuleRows<T>(path: string): Promise<T[]> {

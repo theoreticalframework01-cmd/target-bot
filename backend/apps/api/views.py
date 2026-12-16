@@ -182,7 +182,9 @@ def dashboard_view(request):
             "status_counts": status_counts,
             "recent": recent,
             "period": period,
-            "application_count": visible_applications.count(),
+            "application_count": visible_applications.filter(
+                hr_status=Application.HRStatus.NEW
+            ).count(),
         }
     )
 
@@ -276,7 +278,8 @@ def application_csv_export(request):
 @permission_classes([CanViewApplications])
 def application_count_view(request):
     count = _application_queryset(request).filter(
-        status=Application.Status.SUBMITTED
+        status=Application.Status.SUBMITTED,
+        hr_status=Application.HRStatus.NEW,
     ).count()
     return Response({"application_count": count})
 
@@ -315,6 +318,18 @@ class ApplicationDetailView(APIView):
 
     def get(self, request, pk):
         application = get_object_or_404(_application_queryset(request), pk=pk)
+        if application.hr_status == Application.HRStatus.NEW:
+            set_application_hr_status(
+                application.pk,
+                Application.HRStatus.REVIEWING,
+                request.user,
+                "",
+            )
+        InAppNotification.objects.filter(
+            recipient=request.user,
+            application_id=application.pk,
+            is_read=False,
+        ).update(is_read=True)
         application = (
             Application.objects.filter(pk=application.pk)
             .select_related(
@@ -379,6 +394,21 @@ class ApplicationReviewStatusView(APIView):
                 {"detail": "Ko‘rib chiqish holatini o‘zgartirib bo‘lmadi."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if (
+            new_status != Application.ReviewStatus.UNREVIEWED
+            and application.hr_status == Application.HRStatus.NEW
+        ):
+            set_application_hr_status(
+                application.pk,
+                Application.HRStatus.REVIEWING,
+                request.user,
+                "",
+            )
+        InAppNotification.objects.filter(
+            recipient=request.user,
+            application_id=application.pk,
+            is_read=False,
+        ).update(is_read=True)
         return Response(
             {
                 "id": application.pk,
