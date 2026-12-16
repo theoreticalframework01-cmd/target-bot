@@ -388,8 +388,24 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return instance
 
 
+DEFAULT_HR_ADMIN_PERMISSIONS = (
+    ("applications", "view_application"),
+    ("applications", "change_application"),
+    ("applications", "view_applicant"),
+    ("applications", "view_announcement"),
+    ("applications", "add_announcement"),
+    ("vacancies", "view_vacancy"),
+    ("vacancies", "add_vacancy"),
+    ("vacancies", "change_vacancy"),
+    ("vacancies", "view_vacancycategory"),
+    ("organization", "view_branch"),
+    ("organization", "view_department"),
+)
+
+
 class EmployeeCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=12)
+    password = serializers.CharField(write_only=True, min_length=6)
+    email = serializers.EmailField(required=False, allow_blank=True)
     branch_id = serializers.IntegerField(required=False, allow_null=True)
     department_id = serializers.IntegerField(required=False, allow_null=True)
     position = serializers.CharField(required=False, allow_blank=True, max_length=150)
@@ -419,6 +435,16 @@ class EmployeeCreateSerializer(serializers.ModelSerializer):
         )
         user.set_password(password)
         user.save(update_fields=("password",))
+        perms = [
+            perm
+            for app_label, codename in DEFAULT_HR_ADMIN_PERMISSIONS
+            for perm in Permission.objects.filter(
+                content_type__app_label=app_label,
+                codename=codename,
+            )
+        ]
+        if perms:
+            user.user_permissions.add(*perms)
         profile = EmployeeProfile.objects.create(
             user=user,
             position=position,

@@ -5,12 +5,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { EmployeeManagementPage } from './EmployeeManagementPage'
-import {
-  createEmployee,
-  getEmployees,
-  getOrganizationBranches,
-  getOrganizationDepartments,
-} from '../api/client'
+import { createEmployee, getEmployees } from '../api/client'
 
 vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>()
@@ -18,8 +13,6 @@ vi.mock('../api/client', async (importOriginal) => {
     ...actual,
     createEmployee: vi.fn(),
     getEmployees: vi.fn(),
-    getOrganizationBranches: vi.fn(),
-    getOrganizationDepartments: vi.fn(),
   }
 })
 
@@ -32,7 +25,7 @@ beforeEach(() => {
       {
         id: 3,
         username: 'employee1',
-        email: 'employee@example.test',
+        email: '',
         first_name: 'Employee',
         last_name: 'One',
         full_name: 'Employee One',
@@ -40,25 +33,14 @@ beforeEach(() => {
         is_staff: true,
         is_superuser: false,
         permissions: [],
-        branch_id: 1,
-        branch: 'Chilonzor',
-        department_id: 2,
-        department: 'HR',
-        position: 'HR manager',
+        branch_id: null,
+        branch: '',
+        department_id: null,
+        department: '',
+        position: '',
       },
     ],
   })
-  vi.mocked(getOrganizationBranches).mockResolvedValue([
-    { id: 1, name: 'Chilonzor' },
-  ])
-  vi.mocked(getOrganizationDepartments).mockResolvedValue([
-    {
-      id: 2,
-      name: 'HR',
-      branch_id: 1,
-      branch: 'Chilonzor',
-    },
-  ])
   vi.mocked(createEmployee).mockResolvedValue({ id: 4 })
 })
 
@@ -68,7 +50,7 @@ afterEach(() => {
 })
 
 describe('EmployeeManagementPage', () => {
-  it('shows real employee list fields', async () => {
+  it('shows employee list with ID, name, and login', async () => {
     render(
       <MemoryRouter>
         <Routes>
@@ -79,12 +61,10 @@ describe('EmployeeManagementPage', () => {
 
     await waitFor(() => screen.getByText('employee1'))
     expect(screen.getByText('Employee One')).toBeTruthy()
-    expect(screen.getByText('Chilonzor')).toBeTruthy()
-    expect(screen.getByText('HR')).toBeTruthy()
-    expect(screen.getByText('HR manager')).toBeTruthy()
+    expect(screen.getByText('#3')).toBeTruthy()
   })
 
-  it('creates an employee with branch department and position', async () => {
+  it('creates an employee with first name, last name, login, and password', async () => {
     const user = userEvent.setup()
     render(
       <MemoryRouter>
@@ -95,24 +75,19 @@ describe('EmployeeManagementPage', () => {
     )
 
     await waitFor(() => screen.getByText('employee1'))
-    await user.click(
-      screen.getByRole('button', { name: 'Yangi xodim' }),
-    )
-    await user.type(screen.getByLabelText('Login'), 'newemployee')
-    await user.type(screen.getByLabelText('Parol'), 'long-secure-password')
-    await user.selectOptions(screen.getByLabelText('Filial'), '1')
-    await user.selectOptions(screen.getByLabelText('Bo‘lim'), '2')
-    await user.type(screen.getByLabelText('Lavozim'), 'HR manager')
+    await user.click(screen.getByRole('button', { name: 'Yangi xodim' }))
+    await user.type(screen.getByLabelText('Ism'), 'Jasur')
+    await user.type(screen.getByLabelText('Familiya'), 'Karimov')
+    await user.type(screen.getByLabelText('Login'), 'jasur_hr')
+    await user.type(screen.getByLabelText('Parol'), 'jasur123')
     await user.click(screen.getByRole('button', { name: 'Yaratish' }))
 
-    expect(createEmployee).toHaveBeenCalledWith(
-      expect.objectContaining({
-        username: 'newemployee',
-        password: 'long-secure-password',
-        branch_id: 1,
-        department_id: 2,
-        position: 'HR manager',
-      }),
-    )
+    expect(createEmployee).toHaveBeenCalledWith({
+      username: 'jasur_hr',
+      password: 'jasur123',
+      email: '',
+      first_name: 'Jasur',
+      last_name: 'Karimov',
+    })
   })
 })

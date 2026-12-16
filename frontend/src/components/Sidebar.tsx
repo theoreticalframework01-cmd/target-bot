@@ -5,7 +5,6 @@ import {
   Home,
   Megaphone,
   Settings,
-  ShieldCheck,
   Users,
   UserRoundSearch,
   X,
@@ -21,6 +20,7 @@ type SidebarProps = {
   onNavigate: (path: string) => void
   onClose: () => void
   userName: string
+  isOwner: boolean
   applicationCount: number
 }
 
@@ -28,6 +28,7 @@ const navigation: Array<{
   label: NavigationItem
   path: string
   icon: LucideIcon
+  ownerOnly?: boolean
 }> = [
   { label: 'Bosh sahifa', path: '/', icon: Home },
   { label: 'Arizalar', path: '/applications', icon: Users },
@@ -35,9 +36,8 @@ const navigation: Array<{
   { label: 'Vakansiyalar', path: '/vacancies', icon: BriefcaseBusiness },
   { label: "Nomzodlar bazasi", path: '/candidates', icon: UserRoundSearch },
   { label: "E'lonlar", path: '/announcements', icon: Megaphone },
-  { label: 'Xodimlar', path: '/employees', icon: Users },
-  { label: 'Ruxsatlar', path: '/permissions', icon: ShieldCheck },
-  { label: 'Sozlamalar', path: '/settings', icon: Settings },
+  { label: 'Xodimlar', path: '/employees', icon: Users, ownerOnly: true },
+  { label: 'Sozlamalar', path: '/settings', icon: Settings, ownerOnly: true },
 ]
 
 export function Sidebar({
@@ -46,8 +46,10 @@ export function Sidebar({
   onNavigate,
   onClose,
   userName,
+  isOwner,
   applicationCount,
 }: SidebarProps) {
+  const visibleNav = navigation.filter((item) => !item.ownerOnly || isOwner)
   return (
     <>
       <button
@@ -64,7 +66,7 @@ export function Sidebar({
         </div>
 
         <nav className="sidebar__nav" aria-label="Asosiy navigatsiya">
-          {navigation.map(({ label, path, icon: Icon }) => (
+          {visibleNav.map(({ label, path, icon: Icon }) => (
             <button
               key={label}
               className={`sidebar__link ${
@@ -91,7 +93,7 @@ export function Sidebar({
           </div>
           <div>
             <strong>{userName}</strong>
-            <span>Platforma egasi (Owner)</span>
+            <span>{isOwner ? 'Super Admin (Owner)' : 'HR Admin'}</span>
           </div>
           <span className="sidebar__owner-arrow">›</span>
         </div>

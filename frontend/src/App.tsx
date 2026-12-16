@@ -123,6 +123,7 @@ function AppLayout({ user, onLogout }: AppLayoutProps) {
         onNavigate={navigateTo}
         onClose={() => setSidebarOpen(false)}
         userName={user.full_name}
+        isOwner={user.is_owner}
         applicationCount={applicationCount}
       />
 
@@ -314,32 +315,21 @@ function App() {
           }
         />
         <Route
-          path="/permissions"
-          element={
-            <ModulePage
-              title="Ruxsatlar"
-              description="Django ruxsatlar katalogi."
-              endpoint="/api/permissions/"
-              columns={[
-                { key: 'id', label: 'ID' },
-                { key: 'codename', label: 'Kod' },
-                { key: 'name', label: 'Nomi' },
-              ]}
-            />
-          }
-        />
-        <Route
           path="/settings"
           element={
-            <ModulePage
-              title="Sozlamalar"
-              description="Xavfsiz tizim sozlamalari."
-              endpoint="/api/settings/"
-              columns={[
-                { key: 'key', label: 'Parametr' },
-                { key: 'value', label: 'Qiymat' },
-              ]}
-            />
+            user?.is_owner ? (
+              <ModulePage
+                title="Sozlamalar"
+                description="Xavfsiz tizim sozlamalari."
+                endpoint="/api/settings/"
+                columns={[
+                  { key: 'key', label: 'Parametr' },
+                  { key: 'value', label: 'Qiymat' },
+                ]}
+              />
+            ) : (
+              <NotFound />
+            )
           }
         />
         <Route path="*" element={<NotFound />} />

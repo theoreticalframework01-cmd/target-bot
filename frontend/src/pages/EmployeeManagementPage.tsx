@@ -5,11 +5,7 @@ import {
   ApiError,
   createEmployee,
   getEmployees,
-  getOrganizationBranches,
-  getOrganizationDepartments,
   type Employee,
-  type OrganizationBranch,
-  type OrganizationDepartment,
   type PaginatedResponse,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -27,16 +23,10 @@ export function EmployeeManagementPage() {
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState('')
 
-  const [branches, setBranches] = useState<OrganizationBranch[]>([])
-  const [departments, setDepartments] = useState<OrganizationDepartment[]>([])
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [branchId, setBranchId] = useState('')
-  const [departmentId, setDepartmentId] = useState('')
-  const [position, setPosition] = useState('')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -74,65 +64,30 @@ export function EmployeeManagementPage() {
     }
   }, [search, status])
 
-  useEffect(() => {
-    if (!createOpen) return
-    let active = true
-    Promise.all([
-      getOrganizationBranches(),
-      getOrganizationDepartments(),
-    ])
-      .then(([branchOptions, departmentOptions]) => {
-        if (!active) return
-        setBranches(branchOptions)
-        setDepartments(departmentOptions)
-      })
-      .catch((reason) => {
-        if (!active) return
-        setError(
-          reason instanceof ApiError
-            ? reason.message
-            : 'Tashkiliy ma’lumotlarni yuklab bo‘lmadi.',
-        )
-      })
-    return () => {
-      active = false
-    }
-  }, [createOpen])
-
-  const filteredDepartments = branchId
-    ? departments.filter(
-        (department) => department.branch_id === Number(branchId),
-      )
-    : departments
-
   const submitCreate = async () => {
     setSubmitting(true)
     setError('')
     setFeedback('')
     try {
-      if (!username.trim() || password.length < 12) {
-        throw new Error('Login va kamida 12 belgili parol talab qilinadi.')
+      if (!firstName.trim() || !lastName.trim()) {
+        throw new Error('Ism va familiya talab qilinadi.')
+      }
+      if (!username.trim() || password.length < 6) {
+        throw new Error('Login va kamida 6 belgili parol talab qilinadi.')
       }
       await createEmployee({
         username: username.trim(),
         password,
-        email: email.trim(),
+        email: '',
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        branch_id: branchId ? Number(branchId) : null,
-        department_id: departmentId ? Number(departmentId) : null,
-        position: position.trim(),
       })
       setCreateOpen(false)
-      setUsername('')
-      setPassword('')
-      setEmail('')
       setFirstName('')
       setLastName('')
-      setBranchId('')
-      setDepartmentId('')
-      setPosition('')
-      setFeedback('Yangi xodim yaratildi.')
+      setUsername('')
+      setPassword('')
+      setFeedback('Yangi HR Admin xodimi yaratildi. Endi login va parol bilan kira oladi.')
       await load()
     } catch (reason) {
       setError(
@@ -155,12 +110,18 @@ export function EmployeeManagementPage() {
       <div className="module-page__heading employee-page__heading">
         <div>
           <h1>Xodimlar</h1>
-          <p>Owner tomonidan boshqariladigan HR xodimlari.</p>
+          <p>Super Admin tomonidan boshqariladigan HR Admin xodimlari.</p>
         </div>
         <button
           type="button"
-          className="employee-page__create"
-          onClick={() => setCreateOpen(true)}
+          className="btn-3d-primary"
+          onClick={() => {
+            setFirstName('')
+            setLastName('')
+            setUsername('')
+            setPassword('')
+            setCreateOpen(true)
+          }}
         >
           <UserPlus size={17} />
           Yangi xodim
@@ -213,11 +174,9 @@ export function EmployeeManagementPage() {
             <table className="employee-page__table">
               <thead>
                 <tr>
+                  <th>ID</th>
+                  <th>Ism va Familiya</th>
                   <th>Login</th>
-                  <th>F.I.Sh.</th>
-                  <th>Filial</th>
-                  <th>Bo‘lim</th>
-                  <th>Lavozim</th>
                   <th>Holat</th>
                 </tr>
               </thead>
@@ -234,11 +193,9 @@ export function EmployeeManagementPage() {
                       }
                     }}
                   >
-                    <td>{employee.username}</td>
+                    <td>#{employee.id}</td>
                     <td>{employee.full_name}</td>
-                    <td>{employee.branch || '—'}</td>
-                    <td>{employee.department || '—'}</td>
-                    <td>{employee.position || '—'}</td>
+                    <td>{employee.username}</td>
                     <td>
                       <span
                         className={`employee-status employee-status--${
@@ -258,8 +215,8 @@ export function EmployeeManagementPage() {
 
       <ConfirmDialog
         open={createOpen}
-        title="Yangi xodim"
-        description="Xodim PostgreSQL’dagi Django User va EmployeeProfile ichida yaratiladi."
+        title="Yangi HR Admin qo'shish"
+        description="Ism, familiya, login va parol kiriting. Xodim yaratilishi bilan ilovaga kira oladi."
         confirmLabel="Yaratish"
         busy={submitting}
         onCancel={() => setCreateOpen(false)}
@@ -268,59 +225,41 @@ export function EmployeeManagementPage() {
         <div className="quick-action-form">
           <div className="employee-form-grid">
             <label>
+              <span>Ism</span>
+              <input
+                autoComplete="off"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                placeholder="Masalan: Jasur"
+              />
+            </label>
+            <label>
+              <span>Familiya</span>
+              <input
+                autoComplete="off"
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                placeholder="Masalan: Karimov"
+              />
+            </label>
+            <label>
               <span>Login</span>
-              <input value={username} onChange={(event) => setUsername(event.target.value)} />
+              <input
+                autoComplete="off"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Masalan: jasur_hr"
+              />
             </label>
             <label>
               <span>Parol</span>
-              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-            </label>
-            <label>
-              <span>E-mail</span>
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label>
-              <span>Ism</span>
-              <input value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-            </label>
-            <label>
-              <span>Familiyasi</span>
-              <input value={lastName} onChange={(event) => setLastName(event.target.value)} />
-            </label>
-            <label>
-              <span>Filial</span>
-              <select
-                value={branchId}
-                onChange={(event) => {
-                  setBranchId(event.target.value)
-                  setDepartmentId('')
-                }}
-              >
-                <option value="">Filial tanlang</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Bo‘lim</span>
-              <select
-                value={departmentId}
-                onChange={(event) => setDepartmentId(event.target.value)}
-              >
-                <option value="">Bo‘lim tanlang</option>
-                {filteredDepartments.map((department) => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Lavozim</span>
-              <input value={position} onChange={(event) => setPosition(event.target.value)} />
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Kamida 6 belgi"
+              />
             </label>
           </div>
         </div>
