@@ -384,6 +384,15 @@ def sync_internship_draft_questionnaire(
         return "current"
     if row.question_snapshot == questionnaire:
         return "current"
+    current_snapshot = row.question_snapshot or []
+    if (
+        len(current_snapshot) == len(questionnaire)
+        and [q.get("key") for q in current_snapshot]
+        == [q.get("key") for q in questionnaire]
+    ):
+        row.question_snapshot = questionnaire
+        row.save(update_fields=["question_snapshot", "updated_at"])
+        return "updated"
     if not row.answers.exists():
         row.question_snapshot = questionnaire
         row.current_step = 0
@@ -417,6 +426,15 @@ def sync_referral_draft_questionnaire(
         return "current"
     if row.question_snapshot == questionnaire:
         return "current"
+    current_snapshot = row.question_snapshot or []
+    if (
+        len(current_snapshot) == len(questionnaire)
+        and [q.get("key") for q in current_snapshot]
+        == [q.get("key") for q in questionnaire]
+    ):
+        row.question_snapshot = questionnaire
+        row.save(update_fields=["question_snapshot", "updated_at"])
+        return "updated"
     if not row.answers.exists():
         row.question_snapshot = questionnaire
         row.current_step = 0
@@ -452,13 +470,14 @@ def sync_talent_draft_questionnaire(
         return "current"
     current_snapshot = row.question_snapshot or []
     appended_questions = questionnaire[len(current_snapshot):]
-    if (
-        len(questionnaire) > len(current_snapshot)
-        and questionnaire[:len(current_snapshot)] == current_snapshot
-        and all(
-            str(question.get("key", "")).startswith("custom:")
-            for question in appended_questions
-        )
+    same_prefix_keys = (
+        len(questionnaire) >= len(current_snapshot)
+        and [q.get("key") for q in questionnaire[:len(current_snapshot)]]
+        == [q.get("key") for q in current_snapshot]
+    )
+    if same_prefix_keys and all(
+        str(question.get("key", "")).startswith("custom:")
+        for question in appended_questions
     ):
         row.question_snapshot = questionnaire
         row.save(update_fields=["question_snapshot", "updated_at"])

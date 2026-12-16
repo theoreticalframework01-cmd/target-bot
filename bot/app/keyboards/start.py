@@ -77,10 +77,11 @@ def vacancy_list_menu(
     vacancies: list[dict[str, str | int]],
     language: str,
 ) -> ReplyKeyboardMarkup:
-    rows = [
-        [_button(str(vacancy.get("button", vacancy["title"])))]
+    buttons = [
+        _button(str(vacancy.get("button", vacancy["title"])))
         for vacancy in vacancies
     ]
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.extend(_navigation(language))
     return _markup(rows)
 

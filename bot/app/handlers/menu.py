@@ -167,21 +167,52 @@ async def show_internship_branches(
     )
 
 
-async def show_internship_directions(
+async def show_internship_departments(
     message: Message,
     branch_id: int,
 ) -> None:
-    """Open internship directions for one selected branch."""
+    """Open department selector for the selected internship branch."""
+    from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
+
     user_id = message.from_user.id
     language = "uz"
+    departments = list(DEFAULT_ORG_DEPARTMENTS)
+    items = [{"title": dept, "button": dept} for dept in departments]
+    user_vacancy_states[user_id] = {
+        "stage": "internship_departments",
+        "branch_id": branch_id,
+        "department_options": departments,
+    }
+    await message.answer(
+        translate(language, "talent_department"),
+        reply_markup=vacancy_list_menu(items, language),
+    )
+
+
+async def show_internship_directions(
+    message: Message,
+    branch_id: int,
+    department: str | None = None,
+) -> None:
+    """Open internship directions filtered by the selected department."""
+    from bot.app.services.talent import positions_for_department
+
+    user_id = message.from_user.id
+    language = "uz"
+    allowed_directions = (
+        positions_for_department(department)
+        if department
+        else list(INTERNSHIP_DIRECTIONS)
+    )
     directions = [
         {"title": direction, "button": direction}
-        for direction in INTERNSHIP_DIRECTIONS
+        for direction in allowed_directions
     ]
     user_vacancy_states[user_id] = {
         "stage": "internship_directions",
         "branch_id": branch_id,
-        "direction_options": INTERNSHIP_DIRECTIONS,
+        "department": department,
+        "direction_options": allowed_directions,
     }
     await message.answer(
         translate(language, "app_internship_direction_prompt"),
@@ -755,12 +786,32 @@ async def menu_handler(message: Message) -> None:
                     message,
                     branch_id=int(branch_id),
                 )
-                await show_internship_directions(message, int(branch_id))
+                await show_internship_departments(message, int(branch_id))
+                return
+
+        elif stage == "internship_departments":
+            if text == translate(language, "back"):
+                await show_internship_branches(message, show_intro=False)
+                return
+            department = (
+                text
+                if text in vacancy_state.get("department_options", ())
+                else None
+            )
+            if department is not None:
+                await show_internship_directions(
+                    message,
+                    int(vacancy_state["branch_id"]),
+                    department,
+                )
                 return
 
         elif stage == "internship_directions":
             if text == translate(language, "back"):
-                await show_internship_branches(message, show_intro=False)
+                await show_internship_departments(
+                    message,
+                    int(vacancy_state["branch_id"]),
+                )
                 return
             direction = text if text in vacancy_state.get("direction_options", ()) else None
             if direction is not None:

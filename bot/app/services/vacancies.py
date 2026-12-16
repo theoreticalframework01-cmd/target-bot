@@ -107,9 +107,12 @@ def _get_or_create_internship_direction(
     branch_id: int,
     direction: str,
 ) -> dict[str, object] | None:
+    from django.utils.text import slugify
     from bot.app.services.internship import INTERNSHIP_DIRECTIONS
+    from bot.app.services.talent import positions_for_department
 
-    if direction not in INTERNSHIP_DIRECTIONS:
+    allowed = set(INTERNSHIP_DIRECTIONS) | set(positions_for_department(None))
+    if direction not in allowed:
         return None
     category = VacancyCategory.objects.filter(
         slug="internship",
@@ -117,7 +120,6 @@ def _get_or_create_internship_direction(
     ).first()
     if category is None:
         return None
-    direction_index = INTERNSHIP_DIRECTIONS.index(direction)
     vacancy = (
         Vacancy.objects.filter(
             category=category,
@@ -128,7 +130,7 @@ def _get_or_create_internship_direction(
         .first()
     )
     if vacancy is None:
-        base_slug = f"internship-{branch_id}-{direction_index + 1}"
+        base_slug = f"internship-{branch_id}-{slugify(direction) or 'role'}"
         slug = base_slug
         suffix = 2
         while Vacancy.objects.filter(slug=slug).exists():
