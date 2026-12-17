@@ -396,7 +396,7 @@ class ApplicationReviewStatusView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if (
-            new_status != Application.ReviewStatus.UNREVIEWED
+            new_status != Application.ReviewStatus.NEW
             and application.hr_status == Application.HRStatus.NEW
         ):
             set_application_hr_status(
@@ -1248,7 +1248,7 @@ def _build_full_hr_database_context(
 
     announcements = list(Announcement.objects.all().order_by("-created_at")[:10])
     ann_lines = [
-        f"- #{ann.pk} ({ann.status}): {(ann.body or ann.title or '')[:120]}"
+        f"- #{ann.pk} ({ann.status}, {ann.total_recipients} ta oluvchi): {(getattr(ann, 'text', '') or '')[:140]}"
         for ann in announcements
     ]
 
