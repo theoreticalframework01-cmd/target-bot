@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -17,7 +18,8 @@ DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_GEMINI_MODELS = (
     "gemini-3.5-flash-lite",
     "gemini-3.5-flash",
-    "gemini-2.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash-lite",
 )
 
 LANG_INSTRUCTIONS = {
@@ -98,20 +100,37 @@ def call_gemini(
 
     body: dict[str, Any] | None = None
     last_error = ""
+    had_overload = False
     for candidate_model in models_to_try:
-        try:
-            body = _request_gemini(api_key, candidate_model, data)
+        for attempt in range(2):
+            try:
+                body = _request_gemini(api_key, candidate_model, data)
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="ignore")
+                last_error = f"Gemini API HTTP {exc.code}: {err_body[:300]}"
+                if exc.code == 404:
+                    break
+                if exc.code in (429, 500, 502, 503, 504):
+                    had_overload = True
+                    if attempt == 0:
+                        time.sleep(1.2)
+                        continue
+                    break
+                raise RuntimeError(last_error) from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                raise RuntimeError(f"Gemini API ulanish xatosi: {exc}") from exc
+        if body is not None:
             break
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="ignore")
-            last_error = f"Gemini API HTTP {exc.code}: {err_body[:300]}"
-            if exc.code == 404:
-                continue
-            raise RuntimeError(last_error) from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise RuntimeError(f"Gemini API ulanish xatosi: {exc}") from exc
 
     if body is None:
+        if had_overload:
+            overload_msgs = {
+                "uz": "Google Gemini serveri hozir vaqtincha band (503). Iltimos, 5–10 soniyadan keyin qayta yuboring.",
+                "ru": "Сервер Google Gemini сейчас временно перегружен (503). Пожалуйста, повторите через 5–10 секунд.",
+                "en": "Google Gemini servers are temporarily experiencing high demand (503). Please try again in 5–10 seconds.",
+            }
+            raise RuntimeError(overload_msgs.get(language, overload_msgs["uz"]))
         raise RuntimeError(last_error or "Gemini AI modeli topilmadi.")
 
     candidates = body.get("candidates") or []
