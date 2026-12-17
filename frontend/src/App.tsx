@@ -11,6 +11,13 @@ import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { TargetLogo } from './components/TargetLogo'
+import {
+  PinLockScreen,
+  clearSessionPinUnlock,
+  hasPinConfigured,
+  isPinSetupSkipped,
+  isSessionPinUnlocked,
+} from './components/PinLockScreen'
 import { useLanguage } from './i18n'
 import { Dashboard } from './pages/Dashboard'
 import { ApplicationsPage } from './pages/ApplicationsPage'
@@ -172,20 +179,42 @@ function App() {
   const { language } = useLanguage()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [pinGate, setPinGate] = useState<'none' | 'setup' | 'unlock'>('none')
+
+  const syncPinGate = (nextUser: CurrentUser | null) => {
+    if (!nextUser) {
+      setPinGate('none')
+      return
+    }
+    if (hasPinConfigured(nextUser.username)) {
+      setPinGate(isSessionPinUnlocked(nextUser.username) ? 'none' : 'unlock')
+    } else if (!isPinSetupSkipped(nextUser.username)) {
+      setPinGate('setup')
+    } else {
+      setPinGate('none')
+    }
+  }
 
   useEffect(() => {
-    const handleSessionExpired = () => setUser(null)
+    const handleSessionExpired = () => {
+      setUser(null)
+      setPinGate('none')
+    }
     window.addEventListener(
       'targethr-session-expired',
       handleSessionExpired,
     )
     getCurrentUser()
-      .then(setUser)
+      .then((loaded) => {
+        setUser(loaded)
+        syncPinGate(loaded)
+      })
       .catch((reason) => {
         if (!(reason instanceof ApiError && reason.status === 401)) {
           console.error(reason)
         }
         setUser(null)
+        setPinGate('none')
       })
       .finally(() => setAuthLoading(false))
     return () =>
@@ -196,12 +225,16 @@ function App() {
   }, [])
 
   const refreshUser = async () => {
-    setUser(await getCurrentUser())
+    const loaded = await getCurrentUser()
+    setUser(loaded)
+    syncPinGate(loaded)
   }
 
   const handleLogout = async () => {
     await logout()
+    clearSessionPinUnlock()
     setUser(null)
+    setPinGate('none')
   }
 
   if (authLoading) {
@@ -216,6 +249,19 @@ function App() {
               : 'Tizim yuklanmoqda...'}
         </span>
       </div>
+    )
+  }
+
+  if (user && pinGate !== 'none') {
+    return (
+      <PinLockScreen
+        mode={pinGate}
+        username={user.username}
+        fullName={user.full_name}
+        onUnlocked={() => setPinGate('none')}
+        onSkip={pinGate === 'setup' ? () => setPinGate('none') : undefined}
+        onLogout={() => void handleLogout()}
+      />
     )
   }
 

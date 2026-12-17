@@ -93,7 +93,7 @@ def csrf_token(request):
 def login_view(request):
     username = str(request.data.get("username", "")).strip()
     password = str(request.data.get("password", ""))
-    remember_me = request.data.get("remember_me") is True
+    remember_me = request.data.get("remember_me") is not False
     ip = request.META.get("REMOTE_ADDR", "unknown")
     cache_key = f"targethr-login:{ip}:{username.casefold()}"
     attempts = cache.get(cache_key, 0)

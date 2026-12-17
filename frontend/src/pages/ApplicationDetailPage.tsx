@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Calendar,
+  CheckCircle2,
   Download,
-  ExternalLink,
+  Eye,
   FileText,
+  Film,
+  Image as ImageIcon,
   PencilLine,
   Send,
   Sparkles,
+  Star,
+  X,
+  XCircle,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -66,10 +73,27 @@ function formatAnswer(value: unknown): string {
   }
 }
 
-function isMediaPreview(media: ApplicationMedia): boolean {
+function isImageMedia(media: ApplicationMedia): boolean {
   return (
     media.content_type.startsWith('image/') ||
-    media.content_type.startsWith('video/')
+    media.media_type === 'photo' ||
+    media.media_type === 'image'
+  )
+}
+
+function isVideoMedia(media: ApplicationMedia): boolean {
+  return (
+    media.content_type.startsWith('video/') ||
+    media.media_type === 'video' ||
+    media.media_type === 'video_note'
+  )
+}
+
+function isPdfMedia(media: ApplicationMedia): boolean {
+  return (
+    media.content_type === 'application/pdf' ||
+    media.media_type === 'pdf' ||
+    media.original_filename.toLowerCase().endsWith('.pdf')
   )
 }
 
@@ -185,7 +209,13 @@ function Answers({ answers }: { answers: ApplicationAnswer[] }) {
   )
 }
 
-function MediaFiles({ media }: { media: ApplicationMedia[] }) {
+function MediaFiles({
+  media,
+  onOpenMedia,
+}: {
+  media: ApplicationMedia[]
+  onOpenMedia: (item: ApplicationMedia) => void
+}) {
   return (
     <section className="application-detail-card application-detail-card--wide">
       <h2>Yuklangan fayllar</h2>
@@ -194,29 +224,137 @@ function MediaFiles({ media }: { media: ApplicationMedia[] }) {
       ) : (
         <div className="application-media-list">
           {media.map((item) => (
-            <a
+            <button
               key={item.id}
-              href={item.download_url}
-              target="_blank"
-              rel="noopener noreferrer"
+              type="button"
+              className="application-media-btn"
+              onClick={() => onOpenMedia(item)}
             >
-              {isMediaPreview(item) ? (
-                <ExternalLink size={20} />
-              ) : (
-                <Download size={20} />
-              )}
-              <span>
+              <span className="application-media-btn__icon">
+                {isImageMedia(item) ? (
+                  <ImageIcon size={20} />
+                ) : isVideoMedia(item) ? (
+                  <Film size={20} />
+                ) : (
+                  <FileText size={20} />
+                )}
+              </span>
+              <span className="application-media-btn__info">
                 <strong>{item.original_filename}</strong>
                 <small>
                   {item.media_type} · {(item.file_size / 1024).toFixed(1)} KB
                 </small>
               </span>
-              {isMediaPreview(item) ? 'Ko‘rish' : 'Yuklab olish'}
-            </a>
+              <span className="application-media-btn__cta">
+                <Eye size={15} />
+                <span>Ko‘rish</span>
+              </span>
+            </button>
           ))}
         </div>
       )}
     </section>
+  )
+}
+
+function MediaLightbox({
+  media,
+  onClose,
+}: {
+  media: ApplicationMedia | null
+  onClose: () => void
+}) {
+  useEffect(() => {
+    if (!media) return
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [media, onClose])
+
+  if (!media) return null
+
+  return (
+    <div
+      className="media-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={media.original_filename}
+      onClick={onClose}
+    >
+      <header
+        className="media-lightbox__bar"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="media-lightbox__back"
+          onClick={onClose}
+        >
+          <ArrowLeft size={18} />
+          <span>Orqaga</span>
+        </button>
+        <span className="media-lightbox__title">{media.original_filename}</span>
+        <div className="media-lightbox__actions">
+          <a
+            href={media.download_url}
+            download={media.original_filename}
+            className="media-lightbox__dl"
+          >
+            <Download size={16} />
+          </a>
+          <button
+            type="button"
+            className="media-lightbox__close"
+            onClick={onClose}
+            aria-label="Yopish"
+          >
+            <X size={19} />
+          </button>
+        </div>
+      </header>
+
+      <div
+        className="media-lightbox__stage"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {isImageMedia(media) ? (
+          <img
+            src={media.download_url}
+            alt={media.original_filename}
+            className="media-lightbox__img"
+          />
+        ) : isVideoMedia(media) ? (
+          <video
+            src={media.download_url}
+            controls
+            playsInline
+            autoPlay
+            className="media-lightbox__video"
+          />
+        ) : isPdfMedia(media) ? (
+          <iframe
+            src={media.download_url}
+            title={media.original_filename}
+            className="media-lightbox__pdf"
+          />
+        ) : (
+          <div className="media-lightbox__doc">
+            <FileText size={44} />
+            <strong>{media.original_filename}</strong>
+            <a
+              href={media.download_url}
+              download={media.original_filename}
+              className="btn-3d-primary"
+            >
+              <Download size={16} />
+              <span>Faylni yuklab olish</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -304,6 +442,7 @@ export function ApplicationDetailPage({
   const [selectedStatus, setSelectedStatus] = useState('')
   const [statusComment, setStatusComment] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
+  const [activeMedia, setActiveMedia] = useState<ApplicationMedia | null>(null)
   const actionInProgress = useRef(false)
   const [actionFeedback, setActionFeedback] = useState<{
     type: 'success' | 'error'
@@ -428,6 +567,33 @@ export function ApplicationDetailPage({
     }
   }
 
+  const quickSetStatus = async (nextStatus: string) => {
+    if (!application || actionInProgress.current) return
+    actionInProgress.current = true
+    setActionBusy(true)
+    setActionFeedback(null)
+    try {
+      await changeApplicationStatus(application.id, nextStatus, '')
+      await load()
+      window.dispatchEvent(new Event('targethr-notifications-refresh'))
+      setActionFeedback({
+        type: 'success',
+        message: `Holat «${statusLabels[nextStatus] ?? nextStatus}» ga o‘zgartirildi.`,
+      })
+    } catch (reason) {
+      setActionFeedback({
+        type: 'error',
+        message:
+          reason instanceof ApiError
+            ? reason.message
+            : 'Holatni o‘zgartirib bo‘lmadi.',
+      })
+    } finally {
+      actionInProgress.current = false
+      setActionBusy(false)
+    }
+  }
+
   return (
     <section className="application-detail-page">
       <Link className="application-detail-page__back" to="/applications">
@@ -509,7 +675,53 @@ export function ApplicationDetailPage({
           )}
           {canChangeStatus && (
             <section className="application-detail-card application-detail-card--wide">
-              <h2>Arizani ko‘rib chiqish</h2>
+              <h2>Tezkor qaror va ko‘rib chiqish</h2>
+              <div className="quick-decision-bar">
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  className={`quick-decision-btn quick-decision-btn--shortlist ${
+                    application.hr_status === 'shortlisted' ? 'quick-decision-btn--active' : ''
+                  }`}
+                  onClick={() => void quickSetStatus('shortlisted')}
+                >
+                  <Star size={15} />
+                  <span>Saralangan</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  className={`quick-decision-btn quick-decision-btn--interview ${
+                    application.hr_status === 'interview' ? 'quick-decision-btn--active' : ''
+                  }`}
+                  onClick={() => void quickSetStatus('interview')}
+                >
+                  <Calendar size={15} />
+                  <span>Suhbat</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  className={`quick-decision-btn quick-decision-btn--accept ${
+                    application.hr_status === 'accepted' ? 'quick-decision-btn--active' : ''
+                  }`}
+                  onClick={() => void quickSetStatus('accepted')}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Qabul</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  className={`quick-decision-btn quick-decision-btn--reject ${
+                    application.hr_status === 'rejected' ? 'quick-decision-btn--active' : ''
+                  }`}
+                  onClick={() => void quickSetStatus('rejected')}
+                >
+                  <XCircle size={15} />
+                  <span>Rad etish</span>
+                </button>
+              </div>
               <ApplicationReviewActions
                 status={application.review_status}
                 busy={actionBusy}
@@ -522,7 +734,14 @@ export function ApplicationDetailPage({
             <ApplicationInfo application={application} />
           </div>
           <Answers answers={application.answers} />
-          <MediaFiles media={application.media} />
+          <MediaFiles
+            media={application.media}
+            onOpenMedia={(item) => setActiveMedia(item)}
+          />
+          <MediaLightbox
+            media={activeMedia}
+            onClose={() => setActiveMedia(null)}
+          />
           <StatusHistory history={application.status_history} />
           <ReviewHistory history={application.review_history} />
           <section className="application-detail-card application-detail-card--wide">
