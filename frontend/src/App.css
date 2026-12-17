@@ -2452,11 +2452,24 @@ button:disabled {
   }
 
   .topbar__actions {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .topbar__ai-btn {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .topbar__ai-btn span {
+    display: none;
   }
 
   .topbar__notification {
-    display: none;
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
   }
 
   .topbar__account-copy,
@@ -2517,12 +2530,20 @@ button:disabled {
     overflow-x: auto;
   }
 
+  .applications-table-wrap--desktop {
+    display: none;
+  }
+
+  .application-mobile-cards {
+    display: flex;
+  }
+
   .applications-table {
     min-width: 720px;
   }
 
   .table-empty {
-    min-width: 720px;
+    min-width: 0;
   }
 
   .profile-page__card {
@@ -4369,4 +4390,118 @@ button:disabled {
     font-size: 14px;
     line-height: 1.68;
   }
+}
+
+/* ==========================================================================
+   Mobile Application Cards (Tappable 2-Button Cards on Phones)
+   ========================================================================== */
+
+.application-mobile-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+@media (min-width: 761px) {
+  .application-mobile-cards {
+    display: none;
+  }
+}
+
+.application-mobile-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e1e8f4;
+  box-shadow: 0 6px 18px -8px rgba(15, 31, 54, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.application-mobile-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.application-mobile-card__id {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.application-mobile-card__top h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  color: #0b1d31;
+}
+
+.application-mobile-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: #4b5d76;
+}
+
+.application-mobile-card__meta span:first-child {
+  font-weight: 650;
+  color: #1e3152;
+}
+
+.application-mobile-card__badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.application-mobile-card__source {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b6b84;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5fb;
+}
+
+.application-mobile-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-card-primary,
+.btn-card-ai {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-card-primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0b1d31 0%, #1d3557 100%);
+  box-shadow: 0 6px 14px -6px rgba(11, 29, 49, 0.45);
+}
+
+.btn-card-ai {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #ec2d37 100%);
+  box-shadow: 0 6px 14px -6px rgba(124, 58, 237, 0.45);
 }
