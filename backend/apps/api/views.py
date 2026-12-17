@@ -1095,63 +1095,247 @@ class AiStatusView(APIView):
         )
 
 
+def _format_answer_value(value) -> str:
+    if value is None or value == "":
+        return "—"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value)
+    if isinstance(value, dict):
+        return ", ".join(f"{k}: {v}" for k, v in value.items())
+    return str(value).strip()
+
+
+def _build_full_hr_database_context(
+    request, focus_application_id: int | None = None
+) -> tuple[str, dict[str, int]]:
+    """Build a live, comprehensive snapshot of the entire Target HR database for Gemini."""
+    apps_qs = _application_queryset(request).filter(
+        status=Application.Status.SUBMITTED
+    )
+    total_apps = apps_qs.count()
+    status_counts = {
+        choice: apps_qs.filter(hr_status=choice).count()
+        for choice, _ in Application.HRStatus.choices
+    }
+    review_counts = {
+        choice: apps_qs.filter(review_status=choice).count()
+        for choice, _ in Application.ReviewStatus.choices
+    }
+
+    branches = list(Branch.objects.all().order_by("name"))
+    branch_lines = []
+    for b in branches:
+        addr = getattr(b, "address", "") or ""
+        phone = getattr(b, "phone", "") or ""
+        state = "Faol" if b.is_active else "Nofaol"
+        branch_lines.append(
+            f"- #{b.pk} {b.name} ({state})"
+            + (f" | Manzil: {addr}" if addr else "")
+            + (f" | Tel: {phone}" if phone else "")
+        )
+
+    departments = list(Department.objects.all().order_by("name"))
+    dept_lines = [
+        f"- #{d.pk} {d.name} ({'Faol' if d.is_active else 'Nofaol'})"
+        for d in departments
+    ]
+
+    vacancies = list(
+        Vacancy.objects.filter(deleted_at__isnull=True)
+        .select_related("category", "branch", "department")
+        .annotate(
+            submitted_count=Count(
+                "applications",
+                filter=Q(applications__status=Application.Status.SUBMITTED),
+                distinct=True,
+            )
+        )
+        .order_by("-is_active", "title")
+    )
+    vacancy_lines = []
+    active_vacancies_count = 0
+    for v in vacancies:
+        cat_slug = v.category.slug if v.category else ""
+        if v.is_active and cat_slug not in ("internship", "reserve", "referral"):
+            active_vacancies_count += 1
+        cat_name = v.category.name if v.category else "—"
+        br_name = v.branch.name if v.branch else "Barcha filiallar"
+        dep_name = v.department.name if v.department else "—"
+        vacancy_lines.append(
+            f"- #{v.pk} {v.title} | Kategoriya: {cat_name} | Bo'lim: {dep_name} | "
+            f"Filial: {br_name} | Holat: {'Faol' if v.is_active else 'Nofaol'} | Arizalar: {v.submitted_count} ta"
+        )
+
+    recent_apps = list(
+        apps_qs.select_related(
+            "applicant",
+            "vacancy",
+            "vacancy__category",
+            "vacancy__branch",
+            "assigned_hr",
+        )
+        .prefetch_related("answers", "media")
+        .order_by("-submitted_at", "-id")[:60]
+    )
+    if focus_application_id and not any(a.pk == focus_application_id for a in recent_apps):
+        focused = (
+            apps_qs.filter(pk=focus_application_id)
+            .select_related(
+                "applicant",
+                "vacancy",
+                "vacancy__category",
+                "vacancy__branch",
+                "assigned_hr",
+            )
+            .prefetch_related("answers", "media")
+            .first()
+        )
+        if focused is not None:
+            recent_apps.insert(0, focused)
+
+    app_blocks = []
+    for a in recent_apps:
+        cand_name = (
+            f"{a.applicant.first_name or ''} {a.applicant.last_name or ''}".strip()
+            or a.applicant.username
+            or f"ID:{a.applicant.telegram_user_id}"
+        )
+        tg_info = (
+            f"@{a.applicant.username}" if a.applicant.username else f"TG_ID:{a.applicant.telegram_user_id or '—'}"
+        )
+        submitted_str = (
+            timezone.localtime(a.submitted_at).strftime("%Y-%m-%d %H:%M")
+            if a.submitted_at
+            else "—"
+        )
+        br_name = a.vacancy.branch.name if a.vacancy and a.vacancy.branch else "Barcha filiallar"
+        cat_name = a.vacancy.category.name if a.vacancy and a.vacancy.category else "—"
+        vac_title = a.vacancy.title if a.vacancy else "—"
+        media_count = a.media.count()
+        header = (
+            f"### Ariza #{a.pk} | {cand_name} ({tg_info}) | {vac_title} ({cat_name}) | "
+            f"Filial: {br_name} | Sana: {submitted_str} | HR holat: {a.hr_status} | "
+            f"Ko'rib chiqish: {a.review_status} | Media fayllar: {media_count} ta"
+        )
+        ans_lines = []
+        for ans in a.answers.all().order_by("position", "id"):
+            val = _format_answer_value(ans.answer_data)
+            if len(val) > 450:
+                val = val[:450] + "..."
+            ans_lines.append(f"  - {ans.question_text}: {val}")
+        app_blocks.append(header + ("\n" + "\n".join(ans_lines) if ans_lines else "\n  - Javoblar yo'q"))
+
+    candidates_qs = Applicant.objects.annotate(
+        submitted_apps=Count(
+            "applications",
+            filter=Q(applications__status=Application.Status.SUBMITTED),
+            distinct=True,
+        )
+    ).order_by("-updated_at")[:50]
+    candidate_lines = [
+        f"- #{c.pk} {(c.first_name or '')} {(c.last_name or '')}".strip()
+        + f" | @{c.username or '—'} | TG_ID: {c.telegram_user_id or '—'} | Yuborilgan arizalar: {c.submitted_apps} ta"
+        for c in candidates_qs
+    ]
+
+    User = get_user_model()
+    employees = list(User.objects.filter(is_staff=True).order_by("-is_superuser", "username")[:30])
+    employee_lines = [
+        f"- {u.get_full_name() or u.username} (@{u.username}) | "
+        f"{'Super Admin' if u.is_superuser else 'HR Admin'} | {'Faol' if u.is_active else 'Nofaol'}"
+        for u in employees
+    ]
+
+    announcements = list(Announcement.objects.all().order_by("-created_at")[:10])
+    ann_lines = [
+        f"- #{ann.pk} ({ann.status}): {(ann.body or ann.title or '')[:120]}"
+        for ann in announcements
+    ]
+
+    now_str = timezone.localtime(timezone.now()).strftime("%Y-%m-%d %H:%M (%Z)")
+    context_text = (
+        f"=== TARGET INTERNATIONAL SCHOOL — JONLI HR MA'LUMOTLAR BAZASI ({now_str}) ===\n\n"
+        f"## 1. UMUMIY KO'RSATKICHLAR\n"
+        f"- Jami yuborilgan arizalar: {total_apps}\n"
+        f"- HR holatlar bo'yicha: {status_counts}\n"
+        f"- Ko'rib chiqish holati bo'yicha: {review_counts}\n"
+        f"- Faol filiallar: {sum(1 for b in branches if b.is_active)} / {len(branches)}\n"
+        f"- Faol bo'limlar: {sum(1 for d in departments if d.is_active)} / {len(departments)}\n"
+        f"- Faol vakansiyalar: {active_vacancies_count}\n"
+        f"- Jami nomzod profillari: {Applicant.objects.count()}\n\n"
+        f"## 2. FILIALLAR ({len(branch_lines)} ta)\n"
+        f"{chr(10).join(branch_lines) or 'Filiallar yo‘q'}\n\n"
+        f"## 3. BO'LIMLAR ({len(dept_lines)} ta)\n"
+        f"{chr(10).join(dept_lines) or 'Bo‘limlar yo‘q'}\n\n"
+        f"## 4. VAKANSIYALAR ({len(vacancy_lines)} ta)\n"
+        f"{chr(10).join(vacancy_lines) or 'Vakansiyalar yo‘q'}\n\n"
+        f"## 5. YUBORILGAN ARIZALAR VA BARCHA ANKETA JAVOBLARI ({len(app_blocks)} ta)\n"
+        f"{chr(10).join(app_blocks) or 'Hozircha yuborilgan arizalar yo‘q'}\n\n"
+        f"## 6. NOMZODLAR BAZASI ({len(candidate_lines)} ta)\n"
+        f"{chr(10).join(candidate_lines) or 'Nomzodlar yo‘q'}\n\n"
+        f"## 7. HR XODIMLAR ({len(employee_lines)} ta)\n"
+        f"{chr(10).join(employee_lines) or 'Xodimlar yo‘q'}\n\n"
+        f"## 8. SO'NGGI E'LONLAR ({len(ann_lines)} ta)\n"
+        f"{chr(10).join(ann_lines) or 'E‘lonlar yo‘q'}\n"
+    )
+    stats = {
+        "total_applications": total_apps,
+        "new_applications": status_counts.get(Application.HRStatus.NEW, 0),
+        "active_vacancies": active_vacancies_count,
+        "active_branches": sum(1 for b in branches if b.is_active),
+    }
+    return context_text, stats
+
+
 class AiAuditView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
-        mode = str(request.data.get("mode") or "overview").strip().lower()
+        mode = str(request.data.get("mode") or "chat").strip().lower()
         language = str(request.data.get("language") or "uz").strip().lower()
         if language not in {"uz", "ru", "en"}:
             language = "uz"
         user_prompt = str(request.data.get("prompt") or "").strip()
         application_id = request.data.get("application_id")
+        raw_history = request.data.get("history")
+        history: list[dict[str, str]] = (
+            raw_history if isinstance(raw_history, list) else []
+        )
+
+        focus_app_id: int | None = None
+        if application_id not in (None, ""):
+            try:
+                focus_app_id = int(application_id)
+            except (TypeError, ValueError):
+                focus_app_id = None
 
         cfg = get_ai_config()
-        apps_qs = _application_queryset(request).filter(
-            status=Application.Status.SUBMITTED
-        )
-        total_apps = apps_qs.count()
-        new_apps = apps_qs.filter(hr_status=Application.HRStatus.NEW).count()
-        active_branches = list(
-            Branch.objects.filter(is_active=True).values_list("name", flat=True)
-        )
-        active_vacancies = list(
-            Vacancy.objects.filter(is_active=True, deleted_at__isnull=True)
-            .exclude(category__slug__in=("internship", "reserve", "referral"))
-            .values_list("title", flat=True)[:25]
+        db_context, stats = _build_full_hr_database_context(
+            request, focus_application_id=focus_app_id
         )
 
         if not cfg["configured"]:
             setup_messages = {
                 "uz": (
-                    "🤖 **AI Audit tizimi 100% tayyor!**\n\n"
+                    "🤖 **Target AI Chat 100% tayyor!**\n\n"
                     "Hozircha serverda `GEMINI_API_KEY` ulanmagan. "
                     "Railway → `target-bot` → **Variables** bo'limiga `GEMINI_API_KEY` kalitingizni qo'shishingiz bilan "
-                    "barcha AI tahlillar (Umumiy HR Audit, Nomzod ballash va AI Yordamchi) avtomatik ishga tushadi.\n\n"
-                    f"📊 **Joriy jonli ko'rsatkichlar:**\n"
-                    f"- Jami yuborilgan arizalar: **{total_apps} ta** (Yangi: **{new_apps} ta**)\n"
-                    f"- Faol filiallar: **{', '.join(active_branches) or '—'}**\n"
-                    f"- Faol vakansiyalar: **{', '.join(active_vacancies) or '—'}**"
+                    "AI butun ma'lumotlar bazangiz asosida jonli suhbatlashadi.\n\n"
+                    f"📊 **Baza holati:** {stats['total_applications']} ta ariza "
+                    f"({stats['new_applications']} yangi), {stats['active_vacancies']} ta vakansiya, "
+                    f"{stats['active_branches']} ta filial."
                 ),
                 "ru": (
-                    "🤖 **Система AI-аудита на 100% готова!**\n\n"
-                    "Сейчас на сервере ещё не добавлен `GEMINI_API_KEY`. "
-                    "Как только вы добавите `GEMINI_API_KEY` в Railway → `target-bot` → **Variables**, "
-                    "все функции ИИ (общий HR-аудит, оценка кандидатов и AI-помощник) заработают автоматически.\n\n"
-                    f"📊 **Текущие данные:**\n"
-                    f"- Всего заявок: **{total_apps}** (Новых: **{new_apps}**)\n"
-                    f"- Активные филиалы: **{', '.join(active_branches) or '—'}**\n"
-                    f"- Активные вакансии: **{', '.join(active_vacancies) or '—'}**"
+                    "🤖 **Target AI Чат на 100% готов!**\n\n"
+                    "Добавьте `GEMINI_API_KEY` в Railway → `target-bot` → **Variables**, чтобы включить живой AI по всей базе HR.\n\n"
+                    f"📊 **База:** {stats['total_applications']} заявок ({stats['new_applications']} новых), "
+                    f"{stats['active_vacancies']} вакансий, {stats['active_branches']} филиалов."
                 ),
                 "en": (
-                    "🤖 **AI Audit engine is 100% ready!**\n\n"
-                    "`GEMINI_API_KEY` is not set on the server yet. "
-                    "As soon as you add `GEMINI_API_KEY` in Railway → `target-bot` → **Variables**, "
-                    "all AI capabilities (HR Audit, Candidate Scoring, and AI Assistant) will activate automatically.\n\n"
-                    f"📊 **Current live stats:**\n"
-                    f"- Total submitted applications: **{total_apps}** (New: **{new_apps}**)\n"
-                    f"- Active branches: **{', '.join(active_branches) or '—'}**\n"
-                    f"- Active vacancies: **{', '.join(active_vacancies) or '—'}**"
+                    "🤖 **Target AI Chat is 100% ready!**\n\n"
+                    "Add `GEMINI_API_KEY` in Railway → `target-bot` → **Variables** to activate live AI across your entire HR database.\n\n"
+                    f"📊 **Live DB:** {stats['total_applications']} applications ({stats['new_applications']} new), "
+                    f"{stats['active_vacancies']} vacancies, {stats['active_branches']} branches."
                 ),
             }
             return Response(
@@ -1164,75 +1348,40 @@ class AiAuditView(APIView):
             )
 
         system_prompt = (
-            "You are the senior AI HR Auditor for Target International School. "
-            "Provide concise, structured, actionable HR insights using bullet points and clear headings."
+            "You are Target AI — the dedicated executive HR & Recruitment AI Assistant for Target International School.\n"
+            "You have DIRECT LIVE ACCESS to the entire Target HR database provided below (all branches, departments, vacancies, "
+            "submitted applications with full candidate questionnaire answers, candidates, HR employees, and announcements).\n\n"
+            "STRICT RULES:\n"
+            "1. ALWAYS ground every answer in the live database below. Cite real application #IDs, candidate full names, "
+            "vacancies, branches, dates, and exact answers from the database.\n"
+            "2. NEVER invent fake candidates, fake numbers, or fake applications. If the database currently has 0 applications "
+            "or a requested record is not present, state that clearly and honestly.\n"
+            "3. Be conversational, sharp, structured, and executive-ready: use clean headings, bullet points, scores (0-100) "
+            "when evaluating candidates, and concise actionable recommendations.\n"
+            "4. Remember the ongoing conversation history so follow-up questions ('2-nomzod haqida batafsil', 'unga taklif xati yoz') "
+            "work naturally like ChatGPT.\n\n"
+            f"{db_context}"
         )
 
-        if mode == "application":
-            if not application_id:
-                return Response(
-                    {"detail": "Tahlil qilish uchun ariza tanlang."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            app_obj = get_object_or_404(
-                apps_qs.select_related("applicant", "vacancy", "vacancy__branch")
-                .prefetch_related("answers"),
-                pk=int(application_id),
+        if focus_app_id and not user_prompt:
+            user_prompt = (
+                f"Ariza #{focus_app_id} bo'yicha to'liq HR audit o'tkaz: "
+                f"nomzodning 0-100 balli, kuchli tomonlari, zaif tomonlari/risklar, "
+                f"ishga qabul qilish tavsiyasi va suhbat uchun 4 ta maxsus savol."
             )
-            answers_text = "\n".join(
-                f"- {ans.question_text}: {ans.answer_data}"
-                for ans in app_obj.answers.all().order_by("position", "id")
-            )
-            prompt = (
-                f"Perform a full HR Audit for Candidate Application #{app_obj.pk}.\n"
-                f"Vacancy: {app_obj.vacancy.title}\n"
-                f"Branch: {app_obj.vacancy.branch.name if app_obj.vacancy.branch else 'All'}\n"
-                f"Current HR Status: {app_obj.hr_status}\n"
-                f"Applicant answers:\n{answers_text or 'No answers recorded'}\n\n"
-                "Return:\n"
-                "1. Overall Fit Score (0-100)\n"
-                "2. Key Strengths (3 bullets)\n"
-                "3. Potential Risks / Missing Info (2-3 bullets)\n"
-                "4. Hiring Recommendation (Hire / Interview / Reject) with reason\n"
-                "5. 4 tailored interview questions for this candidate."
-            )
-        elif mode == "chat":
-            if not user_prompt:
-                return Response(
-                    {"detail": "Savol yoki topshiriq yozing."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            prompt = (
-                f"Live Target HR Context: {total_apps} applications ({new_apps} new), "
-                f"branches: {', '.join(active_branches)}, "
-                f"vacancies: {', '.join(active_vacancies)}.\n\n"
-                f"HR Admin request: {user_prompt}"
-            )
-        else:
-            recent = list(
-                apps_qs.select_related("applicant", "vacancy", "vacancy__branch")
-                .order_by("-submitted_at")[:15]
-            )
-            recent_lines = "\n".join(
-                f"- #{a.pk}: {a.applicant.first_name} {a.applicant.last_name} | "
-                f"{a.vacancy.title} | {a.vacancy.branch.name if a.vacancy.branch else 'All'} | status={a.hr_status}"
-                for a in recent
-            )
-            prompt = (
-                f"Perform an executive HR Recruitment Audit for Target International School.\n"
-                f"Total submitted applications: {total_apps} (New/Unreviewed: {new_apps})\n"
-                f"Active branches: {', '.join(active_branches)}\n"
-                f"Active vacancies: {', '.join(active_vacancies)}\n"
-                f"Recent applications:\n{recent_lines or 'None yet'}\n\n"
-                "Provide:\n"
-                "1. Executive Summary & Recruitment Health Score (0-100)\n"
-                "2. Bottlenecks & Immediate Action Items\n"
-                "3. Top Priorities for HR team this week\n"
-                "4. Recommendations to attract stronger teaching & staff candidates."
+        elif not user_prompt:
+            user_prompt = (
+                "Target International School joriy HR bazasi bo'yicha qisqa va aniq umumiy audit hisoboti ber: "
+                "arizalar holati, eng faol vakansiyalar/filiallar va HR jamoasi uchun bugungi 3 ta asosiy qadam."
             )
 
         try:
-            result_text = call_gemini(system_prompt, prompt, language=language)
+            result_text = call_gemini(
+                system_prompt,
+                user_prompt,
+                language=language,
+                history=history,
+            )
         except RuntimeError as exc:
             return Response(
                 {"detail": str(exc)},

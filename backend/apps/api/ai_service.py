@@ -57,7 +57,12 @@ def _request_gemini(api_key: str, model: str, payload_bytes: bytes) -> dict[str,
         return json.loads(resp.read().decode("utf-8"))
 
 
-def call_gemini(system_prompt: str, user_prompt: str, language: str = "uz") -> str:
+def call_gemini(
+    system_prompt: str,
+    user_prompt: str,
+    language: str = "uz",
+    history: list[dict[str, str]] | None = None,
+) -> str:
     cfg = get_ai_config()
     api_key = cfg["api_key"]
     primary_model = cfg["model"]
@@ -67,12 +72,21 @@ def call_gemini(system_prompt: str, user_prompt: str, language: str = "uz") -> s
     lang_rule = LANG_INSTRUCTIONS.get(language, LANG_INSTRUCTIONS["uz"])
     full_system = f"{system_prompt}\n\n{lang_rule}"
 
+    contents: list[dict[str, Any]] = []
+    if history:
+        for item in history[-12:]:
+            role = "model" if item.get("role") in ("assistant", "model") else "user"
+            text = str(item.get("text") or "").strip()
+            if text:
+                contents.append({"role": role, "parts": [{"text": text[:3000]}]})
+    contents.append({"role": "user", "parts": [{"text": user_prompt}]})
+
     payload = {
         "system_instruction": {"parts": [{"text": full_system}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "contents": contents,
         "generationConfig": {
-            "temperature": 0.4,
-            "maxOutputTokens": 2048,
+            "temperature": 0.35,
+            "maxOutputTokens": 4096,
         },
     }
     data = json.dumps(payload).encode("utf-8")

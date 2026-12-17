@@ -805,11 +805,17 @@ export async function getAiStatus(): Promise<AiStatusResponse> {
   return apiFetch<AiStatusResponse>('/api/ai/status/')
 }
 
+export type AiChatMessagePayload = {
+  role: 'user' | 'assistant'
+  text: string
+}
+
 export async function runAiAudit(input: {
   mode: 'overview' | 'application' | 'chat'
   application_id?: number
   prompt?: string
   language?: string
+  history?: AiChatMessagePayload[]
 }): Promise<AiAuditResponse> {
   return apiFetch<AiAuditResponse>('/api/ai/audit/', {
     method: 'POST',

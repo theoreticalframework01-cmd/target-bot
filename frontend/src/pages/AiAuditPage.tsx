@@ -1,31 +1,38 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  BarChart3,
-  Bot,
-  Briefcase,
-  Building2,
+  ArrowUp,
   Check,
   Copy,
-  FileText,
-  Inbox,
-  MessageSquareText,
-  RotateCcw,
-  Send,
+  Database,
+  Plus,
   Sparkles,
-  UserCheck,
 } from 'lucide-react'
 import {
   ApiError,
   getAiStatus,
-  getApplications,
   runAiAudit,
+  type AiChatMessagePayload,
   type AiStatusResponse,
-  type ApplicationRow,
 } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
 import { TargetLogo } from '../components/TargetLogo'
+
+type ChatMessage = {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  isError?: boolean
+}
 
 function renderInlineMarkdown(text: string): ReactNode[] {
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
@@ -127,147 +134,197 @@ function FormattedAiResponse({ text }: { text: string }) {
   return <div className="ai-md">{blocks}</div>
 }
 
-const AI_COPY: Record<
+const CHAT_COPY: Record<
   AppLanguage,
   {
     back: string
+    newChat: string
     title: string
-    subtitle: string
-    statusActive: string
-    statusPending: string
-    tabOverview: string
-    tabCandidate: string
-    tabChat: string
-    runOverview: string
-    runCandidate: string
-    runChat: string
-    running: string
-    selectApp: string
-    chatPlaceholder: string
-    quickPrompts: string[]
-    copied: string
+    dbConnected: string
+    dbPending: string
+    welcomeTitle: string
+    welcomeSubtitle: string
+    placeholder: string
     copy: string
-    statApps: string
-    statNew: string
-    statVacancies: string
-    statBranches: string
+    copied: string
+    thinking: string
+    appsLabel: string
+    vacanciesLabel: string
+    branchesLabel: string
+    starters: string[]
+    appAutoPrompt: (id: string) => string
   }
 > = {
   uz: {
     back: 'Orqaga',
-    title: 'AI HR Audit & Yordamchi',
-    subtitle: 'Target International School aqlli kadrlar tahlil markazi',
-    statusActive: 'Gemini AI faol',
-    statusPending: 'API kalit kutilmoqda (Tayyor)',
-    tabOverview: 'Umumiy HR Audit',
-    tabCandidate: 'Nomzod Auditi',
-    tabChat: 'AI Yordamchi',
-    runOverview: 'Umumiy AI Auditni boshlash',
-    runCandidate: 'Nomzodni AI bilan tahlil qilish',
-    runChat: 'AI ga yuborish',
-    running: 'AI tahlil qilmoqda...',
-    selectApp: 'Arizani tanlang...',
-    chatPlaceholder: "Savol yoki topshiriq yozing (masalan: 'Suhbatga taklif xati yozib ber')...",
-    quickPrompts: [
-      'Suhbatga taklif xati yozib ber',
-      'Eng kuchli nomzodlarni solishtir',
-      "Yangi vakansiya uchun e'lon yoz",
-      "HR jarayonini tezlashtirish bo'yicha 5 ta maslahat",
-    ],
-    copied: 'Nusxalandi',
+    newChat: 'Yangi chat',
+    title: 'Target AI',
+    dbConnected: 'Jonli baza ulangan',
+    dbPending: 'API kalit kutilmoqda',
+    welcomeTitle: 'Target HR AI yordamchisi',
+    welcomeSubtitle:
+      "Ilovadagi barcha arizalar, nomzodlar, filiallar va vakansiyalar bazasi to'g'ridan-to'g'ri ulangan. Istalgan savolni yozing.",
+    placeholder: 'Target HR bazasi haqida istalgan savol yozing...',
     copy: 'Nusxalash',
-    statApps: 'Jami arizalar',
-    statNew: 'Yangi arizalar',
-    statVacancies: 'Faol vakansiyalar',
-    statBranches: 'Faol filiallar',
+    copied: 'Nusxalandi',
+    thinking: 'Baza tahlil qilinmoqda...',
+    appsLabel: 'ariza',
+    vacanciesLabel: 'vakansiya',
+    branchesLabel: 'filial',
+    starters: [
+      'Barcha arizalarni tahlil qilib, eng kuchli nomzodlarni reyting qil',
+      'Kompaniya HR holati bo‘yicha to‘liq audit hisoboti ber',
+      'Qaysi filial va vakansiyalarga eng ko‘p ariza tushgan?',
+      'Yangi (ko‘rib chiqilmagan) arizalar ro‘yxati va qisqa xulosasi',
+      'Eng kuchli nomzod uchun suhbatga taklif xati yozib ber',
+      'Qaysi bo‘limlarda nomzod kam va qanday chora ko‘rish kerak?',
+    ],
+    appAutoPrompt: (id) =>
+      `Ariza #${id} bo'yicha to'liq HR audit o'tkaz: nomzodning 0-100 balli, kuchli tomonlari, zaif tomonlari, ishga qabul qilish tavsiyasi va suhbat uchun 4 ta savol.`,
   },
   ru: {
     back: 'Назад',
-    title: 'AI HR Аудит и Помощник',
-    subtitle: 'Интеллектуальный центр анализа кандидатов Target International School',
-    statusActive: 'Gemini AI активен',
-    statusPending: 'Ожидание API-ключа (Готово)',
-    tabOverview: 'Общий HR Аудит',
-    tabCandidate: 'Аудит кандидата',
-    tabChat: 'AI Помощник',
-    runOverview: 'Запустить общий AI-аудит',
-    runCandidate: 'Проанализировать кандидата',
-    runChat: 'Отправить AI',
-    running: 'AI анализирует...',
-    selectApp: 'Выберите заявку...',
-    chatPlaceholder: 'Напишите вопрос или задачу для AI...',
-    quickPrompts: [
-      'Напиши приглашение на собеседование',
-      'Сравни сильнейших кандидатов',
-      'Напиши текст объявления о вакансии',
-      '5 советов по ускорению найма',
-    ],
-    copied: 'Скопировано',
+    newChat: 'Новый чат',
+    title: 'Target AI',
+    dbConnected: 'Живая база подключена',
+    dbPending: 'Ожидание API-ключа',
+    welcomeTitle: 'AI-помощник Target HR',
+    welcomeSubtitle:
+      'Подключена вся база заявок, кандидатов, филиалов и вакансий приложения. Задайте любой вопрос.',
+    placeholder: 'Спросите что угодно по базе Target HR...',
     copy: 'Копировать',
-    statApps: 'Всего заявок',
-    statNew: 'Новые заявки',
-    statVacancies: 'Активные вакансии',
-    statBranches: 'Активные филиалы',
+    copied: 'Скопировано',
+    thinking: 'Анализирую базу...',
+    appsLabel: 'заявок',
+    vacanciesLabel: 'вакансий',
+    branchesLabel: 'филиалов',
+    starters: [
+      'Проанализируй все заявки и составь рейтинг сильнейших кандидатов',
+      'Сделай полный HR-аудит текущего состояния найма',
+      'В какие филиалы и на какие вакансии больше всего заявок?',
+      'Список новых нерассмотренных заявок и краткий обзор',
+      'Напиши приглашение на собеседование для лучшего кандидата',
+      'В каких отделах не хватает кандидатов и что ты советуешь?',
+    ],
+    appAutoPrompt: (id) =>
+      `Проведи полный HR-аудит заявки #${id}: оценка 0-100, сильные стороны, риски, рекомендация по найму и 4 вопроса для собеседования.`,
   },
   en: {
     back: 'Back',
-    title: 'AI HR Audit & Assistant',
-    subtitle: 'Target International School Intelligent Talent Analytics Center',
-    statusActive: 'Gemini AI Active',
-    statusPending: 'Awaiting API Key (Ready)',
-    tabOverview: 'Executive HR Audit',
-    tabCandidate: 'Candidate Audit',
-    tabChat: 'AI Assistant',
-    runOverview: 'Run Executive AI Audit',
-    runCandidate: 'Analyze Candidate with AI',
-    runChat: 'Ask AI',
-    running: 'AI is analyzing...',
-    selectApp: 'Select an application...',
-    chatPlaceholder: 'Ask a question or give a task to AI...',
-    quickPrompts: [
-      'Write an interview invitation message',
-      'Compare our strongest candidates',
-      'Draft a job announcement post',
-      '5 tips to improve hiring speed',
-    ],
-    copied: 'Copied',
+    newChat: 'New chat',
+    title: 'Target AI',
+    dbConnected: 'Live DB connected',
+    dbPending: 'Awaiting API key',
+    welcomeTitle: 'Target HR AI Assistant',
+    welcomeSubtitle:
+      'Connected directly to all live applications, candidates, branches, and vacancies. Ask anything.',
+    placeholder: 'Ask anything about your Target HR database...',
     copy: 'Copy',
-    statApps: 'Total Applications',
-    statNew: 'New Applications',
-    statVacancies: 'Active Vacancies',
-    statBranches: 'Active Branches',
+    copied: 'Copied',
+    thinking: 'Analyzing live database...',
+    appsLabel: 'applications',
+    vacanciesLabel: 'vacancies',
+    branchesLabel: 'branches',
+    starters: [
+      'Analyze all applications and rank our strongest candidates',
+      'Generate a complete executive HR audit report',
+      'Which branches and vacancies received the most applications?',
+      'Summarize all new unreviewed applications right now',
+      'Draft an interview invitation for our top candidate',
+      'Which departments need more candidates and what should we do?',
+    ],
+    appAutoPrompt: (id) =>
+      `Perform a full HR audit of Application #${id}: 0-100 score, strengths, risks, hiring recommendation, and 4 tailored interview questions.`,
   },
 }
 
 export function AiAuditPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { language, setLanguage } = useLanguage()
-  const copy = AI_COPY[language]
+  const copy = CHAT_COPY[language]
 
-  const initialAppId = searchParams.get('application') || ''
-  const [tab, setTab] = useState<'overview' | 'application' | 'chat'>(
-    initialAppId ? 'application' : 'overview',
-  )
   const [status, setStatus] = useState<AiStatusResponse | null>(null)
-  const [applications, setApplications] = useState<ApplicationRow[]>([])
-  const [selectedAppId, setSelectedAppId] = useState(initialAppId)
-  const [prompt, setPrompt] = useState('')
-  const [result, setResult] = useState('')
-  const [demoMode, setDemoMode] = useState(false)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
-  const resultRef = useRef<HTMLDivElement | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const autoTriggeredRef = useRef(false)
 
   useEffect(() => {
-    void Promise.all([
-      getAiStatus().then(setStatus).catch(() => undefined),
-      getApplications({})
-        .then((res) => setApplications(res.results))
-        .catch(() => undefined),
-    ])
+    void getAiStatus().then(setStatus).catch(() => undefined)
   }, [])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, loading])
+
+  const sendMessage = useCallback(
+    async (text: string, focusAppId?: number) => {
+      const clean = text.trim()
+      if (!clean || loading) return
+
+      const userMsg: ChatMessage = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text: clean,
+      }
+      const nextHistory: AiChatMessagePayload[] = messages
+        .filter((m) => !m.isError)
+        .map((m) => ({ role: m.role, text: m.text }))
+
+      setMessages((prev) => [...prev, userMsg])
+      setInput('')
+      setLoading(true)
+
+      try {
+        const response = await runAiAudit({
+          mode: 'chat',
+          prompt: clean,
+          application_id: focusAppId,
+          language,
+          history: nextHistory,
+        })
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            text: response.result,
+          },
+        ])
+      } catch (reason) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `e-${Date.now()}`,
+            role: 'assistant',
+            text:
+              reason instanceof ApiError
+                ? reason.message
+                : "AI bilan bog'lanib bo'lmadi. Qayta urinib ko'ring.",
+            isError: true,
+          },
+        ])
+      } finally {
+        setLoading(false)
+      }
+    },
+    [language, loading, messages],
+  )
+
+  useEffect(() => {
+    const appParam = searchParams.get('application')
+    if (appParam && !autoTriggeredRef.current) {
+      autoTriggeredRef.current = true
+      const numericId = Number(appParam)
+      if (Number.isInteger(numericId) && numericId > 0) {
+        void sendMessage(copy.appAutoPrompt(appParam), numericId)
+      }
+    }
+  }, [searchParams, copy, sendMessage])
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -277,79 +334,80 @@ export function AiAuditPage() {
     }
   }
 
-  const executeAudit = async (
-    mode: 'overview' | 'application' | 'chat',
-    customPrompt?: string,
-  ) => {
-    setLoading(true)
-    setError('')
-    setCopied(false)
-    try {
-      const response = await runAiAudit({
-        mode,
-        application_id:
-          mode === 'application' && selectedAppId
-            ? Number(selectedAppId)
-            : undefined,
-        prompt: mode === 'chat' ? (customPrompt ?? prompt).trim() : undefined,
-        language,
-      })
-      setResult(response.result)
-      setDemoMode(response.demo_mode)
-      window.setTimeout(() => {
-        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 60)
-    } catch (reason) {
-      setError(
-        reason instanceof ApiError
-          ? reason.message
-          : 'AI tahlilni bajarib bo‘lmadi.',
-      )
-    } finally {
-      setLoading(false)
+  const handleNewChat = () => {
+    setMessages([])
+    setInput('')
+    if (searchParams.has('application')) {
+      setSearchParams({})
     }
   }
 
-  const handleCopy = async () => {
-    if (!result) return
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    if (input.trim()) {
+      void sendMessage(input)
+    }
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      if (input.trim() && !loading) {
+        void sendMessage(input)
+      }
+    }
+  }
+
+  const handleCopy = async (id: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(result)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      await navigator.clipboard.writeText(text)
+      setCopiedId(id)
+      window.setTimeout(() => setCopiedId(null), 1600)
     } catch {
       // ignore clipboard errors
     }
   }
 
   return (
-    <div className="ai-window">
-      <header className="ai-window__topbar">
-        <div className="ai-window__topbar-left">
+    <div className="ai-chat-shell">
+      <header className="ai-chat-header">
+        <div className="ai-chat-header__left">
           <button
             type="button"
             className="ai-window__back-btn"
             onClick={handleBack}
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={17} />
             <span>{copy.back}</span>
           </button>
-          <TargetLogo compact />
+          <div className="ai-chat-header__brand">
+            <TargetLogo compact />
+            <div className="ai-chat-header__titles">
+              <strong>{copy.title}</strong>
+              <span
+                className={`ai-chat-header__status ${
+                  status?.configured ? 'ai-chat-header__status--on' : ''
+                }`}
+              >
+                <i />
+                {status?.configured ? copy.dbConnected : copy.dbPending}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="ai-window__topbar-right">
-          <span
-            className={`ai-status-pill ${
-              status?.configured
-                ? 'ai-status-pill--ready'
-                : 'ai-status-pill--pending'
-            }`}
-          >
-            <span className="ai-status-pill__dot" />
-            <span>
-              {status?.configured ? copy.statusActive : copy.statusPending}
-            </span>
-          </span>
-
+        <div className="ai-chat-header__right">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              className="ai-chat-new-btn"
+              onClick={handleNewChat}
+              title={copy.newChat}
+            >
+              <Plus size={16} />
+              <span>{copy.newChat}</span>
+            </button>
+          )}
           <div className="topbar__lang-switch" role="group" aria-label="Til">
             {(['uz', 'ru', 'en'] as AppLanguage[]).map((code) => (
               <button
@@ -367,235 +425,125 @@ export function AiAuditPage() {
         </div>
       </header>
 
-      <main className="ai-window__body">
-        <section className="ai-hero-card">
-          <div className="ai-hero-card__icon">
-            <Sparkles size={26} />
-          </div>
-          <div className="ai-hero-card__copy">
-            <div className="ai-hero-card__badges">
-              <span className="ai-hero-card__model">
-                {status?.model || 'gemini-3.5-flash-lite'}
-              </span>
-              <span
-                className={`ai-hero-card__live ${
-                  status?.configured ? 'ai-hero-card__live--on' : ''
-                }`}
-              >
-                {status?.configured ? copy.statusActive : copy.statusPending}
-              </span>
-            </div>
-            <h1>{copy.title}</h1>
-            <p>{copy.subtitle}</p>
-          </div>
-        </section>
-
-        {status && (
-          <section className="ai-stats-grid">
-            <div className="ai-stat-card">
-              <div className="ai-stat-card__top">
-                <span>{copy.statApps}</span>
-                <span className="ai-stat-card__ico ai-stat-card__ico--indigo">
-                  <FileText size={15} />
-                </span>
+      <main className="ai-chat-stream">
+        <div className="ai-chat-stream__inner">
+          {messages.length === 0 ? (
+            <section className="ai-chat-welcome">
+              <div className="ai-chat-welcome__icon">
+                <Sparkles size={26} />
               </div>
-              <strong>{status.stats.total_applications}</strong>
-            </div>
-            <div className="ai-stat-card">
-              <div className="ai-stat-card__top">
-                <span>{copy.statNew}</span>
-                <span className="ai-stat-card__ico ai-stat-card__ico--red">
-                  <Inbox size={15} />
-                </span>
-              </div>
-              <strong>{status.stats.new_applications}</strong>
-            </div>
-            <div className="ai-stat-card">
-              <div className="ai-stat-card__top">
-                <span>{copy.statVacancies}</span>
-                <span className="ai-stat-card__ico ai-stat-card__ico--emerald">
-                  <Briefcase size={15} />
-                </span>
-              </div>
-              <strong>{status.stats.active_vacancies}</strong>
-            </div>
-            <div className="ai-stat-card">
-              <div className="ai-stat-card__top">
-                <span>{copy.statBranches}</span>
-                <span className="ai-stat-card__ico ai-stat-card__ico--amber">
-                  <Building2 size={15} />
-                </span>
-              </div>
-              <strong>{status.stats.active_branches}</strong>
-            </div>
-          </section>
-        )}
+              <h1>{copy.welcomeTitle}</h1>
+              <p>{copy.welcomeSubtitle}</p>
 
-        <div className="ai-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'overview'}
-            className={`ai-tab ${tab === 'overview' ? 'ai-tab--active' : ''}`}
-            onClick={() => setTab('overview')}
-          >
-            <BarChart3 size={16} />
-            <span>{copy.tabOverview}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'application'}
-            className={`ai-tab ${tab === 'application' ? 'ai-tab--active' : ''}`}
-            onClick={() => setTab('application')}
-          >
-            <UserCheck size={16} />
-            <span>{copy.tabCandidate}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'chat'}
-            className={`ai-tab ${tab === 'chat' ? 'ai-tab--active' : ''}`}
-            onClick={() => setTab('chat')}
-          >
-            <MessageSquareText size={16} />
-            <span>{copy.tabChat}</span>
-          </button>
-        </div>
-
-        <section className="ai-panel">
-          {tab === 'overview' && (
-            <div className="ai-panel__controls">
-              <button
-                type="button"
-                className="btn-ai-primary"
-                disabled={loading}
-                onClick={() => void executeAudit('overview')}
-              >
-                <Sparkles size={17} />
-                <span>{loading ? copy.running : copy.runOverview}</span>
-              </button>
-            </div>
-          )}
-
-          {tab === 'application' && (
-            <div className="ai-panel__controls">
-              <select
-                className="ai-select"
-                value={selectedAppId}
-                onChange={(e) => setSelectedAppId(e.target.value)}
-              >
-                <option value="">{copy.selectApp}</option>
-                {applications.map((app) => (
-                  <option key={app.id} value={String(app.id)}>
-                    #{app.id} — {app.candidate_name} ({app.vacancy_title})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn-ai-primary"
-                disabled={loading || !selectedAppId}
-                onClick={() => void executeAudit('application')}
-              >
-                <Sparkles size={17} />
-                <span>{loading ? copy.running : copy.runCandidate}</span>
-              </button>
-            </div>
-          )}
-
-          {tab === 'chat' && (
-            <div className="ai-panel__controls">
-              <div className="ai-quick-chips">
-                {copy.quickPrompts.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    className="ai-quick-chip"
-                    onClick={() => {
-                      setPrompt(chip)
-                      void executeAudit('chat', chip)
-                    }}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="ai-chat-form"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (prompt.trim()) void executeAudit('chat')
-                }}
-              >
-                <textarea
-                  rows={3}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder={copy.chatPlaceholder}
-                />
-                <button
-                  type="submit"
-                  className="btn-ai-primary"
-                  disabled={loading || !prompt.trim()}
-                >
-                  <Send size={16} />
-                  <span>{loading ? copy.running : copy.runChat}</span>
-                </button>
-              </form>
-            </div>
-          )}
-
-          {error && <div className="dashboard__error">{error}</div>}
-
-          {loading && (
-            <div className="ai-loading-card" aria-live="polite">
-              <div className="ai-loading-card__head">
-                <Sparkles size={16} className="ai-spin" />
-                <span>{copy.running}</span>
-              </div>
-              <div className="ai-skeleton-line ai-skeleton-line--lg" />
-              <div className="ai-skeleton-line" />
-              <div className="ai-skeleton-line ai-skeleton-line--sm" />
-            </div>
-          )}
-
-          {result && !loading && (
-            <div className="ai-result-box" ref={resultRef}>
-              <div className="ai-result-box__head">
-                <span className="ai-result-box__badge">
-                  <Bot size={16} />
+              {status && (
+                <div className="ai-chat-db-pill">
+                  <Database size={14} />
                   <span>
-                    {demoMode
-                      ? 'Target AI Audit (Setup Ready)'
-                      : `${status?.provider || 'Gemini AI'} • ${status?.model || 'gemini-3.5-flash-lite'}`}
+                    {status.stats.total_applications} {copy.appsLabel} •{' '}
+                    {status.stats.active_vacancies} {copy.vacanciesLabel} •{' '}
+                    {status.stats.active_branches} {copy.branchesLabel}
                   </span>
-                </span>
-                <div className="ai-result-box__actions">
-                  <button
-                    type="button"
-                    className="btn-chip"
-                    onClick={() => void handleCopy()}
-                  >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
-                    <span>{copied ? copy.copied : copy.copy}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-chip"
-                    onClick={() => setResult('')}
-                    aria-label="Clear"
-                  >
-                    <RotateCcw size={14} />
-                  </button>
                 </div>
+              )}
+
+              <div className="ai-chat-starters">
+                {copy.starters.map((starter) => (
+                  <button
+                    key={starter}
+                    type="button"
+                    className="ai-chat-starter"
+                    onClick={() => void sendMessage(starter)}
+                  >
+                    <span>{starter}</span>
+                  </button>
+                ))}
               </div>
-              <FormattedAiResponse text={result} />
+            </section>
+          ) : (
+            <div className="ai-chat-messages">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`ai-msg ai-msg--${msg.role} ${
+                    msg.isError ? 'ai-msg--error' : ''
+                  }`}
+                >
+                  {msg.role === 'assistant' && (
+                    <div className="ai-msg__avatar" aria-hidden="true">
+                      <Sparkles size={15} />
+                    </div>
+                  )}
+                  <div className="ai-msg__bubble">
+                    {msg.role === 'assistant' ? (
+                      <>
+                        <FormattedAiResponse text={msg.text} />
+                        {!msg.isError && (
+                          <div className="ai-msg__footer">
+                            <button
+                              type="button"
+                              className="ai-msg__copy"
+                              onClick={() => void handleCopy(msg.id, msg.text)}
+                            >
+                              {copiedId === msg.id ? (
+                                <Check size={13} />
+                              ) : (
+                                <Copy size={13} />
+                              )}
+                              <span>
+                                {copiedId === msg.id ? copy.copied : copy.copy}
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="ai-msg__user-text">{msg.text}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {loading && (
+                <div className="ai-msg ai-msg--assistant">
+                  <div className="ai-msg__avatar" aria-hidden="true">
+                    <Sparkles size={15} className="ai-spin" />
+                  </div>
+                  <div className="ai-msg__bubble ai-msg__bubble--typing">
+                    <span className="ai-typing-dots">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="ai-typing-label">{copy.thinking}</span>
+                  </div>
+                </div>
+              )}
+              <div ref={bottomRef} />
             </div>
           )}
-        </section>
+        </div>
       </main>
+
+      <footer className="ai-chat-composer-wrap">
+        <form className="ai-chat-composer" onSubmit={handleSubmit}>
+          <textarea
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={copy.placeholder}
+            disabled={loading}
+          />
+          <button
+            type="submit"
+            className="ai-chat-send-btn"
+            disabled={loading || !input.trim()}
+            aria-label="Yuborish"
+          >
+            <ArrowUp size={19} />
+          </button>
+        </form>
+      </footer>
     </div>
   )
 }
