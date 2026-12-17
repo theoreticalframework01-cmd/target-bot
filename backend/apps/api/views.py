@@ -329,8 +329,8 @@ class ApplicationDetailView(APIView):
         InAppNotification.objects.filter(
             recipient=request.user,
             application_id=application.pk,
-            is_read=False,
-        ).update(is_read=True)
+            read_at__isnull=True,
+        ).update(read_at=timezone.now())
         application = (
             Application.objects.filter(pk=application.pk)
             .select_related(
@@ -408,8 +408,8 @@ class ApplicationReviewStatusView(APIView):
         InAppNotification.objects.filter(
             recipient=request.user,
             application_id=application.pk,
-            is_read=False,
-        ).update(is_read=True)
+            read_at__isnull=True,
+        ).update(read_at=timezone.now())
         return Response(
             {
                 "id": application.pk,
