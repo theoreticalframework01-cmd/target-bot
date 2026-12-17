@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { DatabaseZap } from 'lucide-react'
+import { DatabaseZap, Eye } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ApiError, getModuleRows } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
 
@@ -13,6 +14,7 @@ type ModulePageProps = {
   description: string
   endpoint: string
   columns: Column[]
+  rowLinkPrefix?: string
 }
 
 const MODULE_COPY: Record<
@@ -24,6 +26,7 @@ const MODULE_COPY: Record<
     errorFallback: string
     yes: string
     no: string
+    open: string
   }
 > = {
   uz: {
@@ -33,6 +36,7 @@ const MODULE_COPY: Record<
     errorFallback: "Ma'lumotlarni yuklab bo'lmadi.",
     yes: 'Ha',
     no: 'Yo‘q',
+    open: "Ko'rish",
   },
   ru: {
     loading: 'Загрузка данных...',
@@ -41,6 +45,7 @@ const MODULE_COPY: Record<
     errorFallback: 'Не удалось загрузить данные.',
     yes: 'Да',
     no: 'Нет',
+    open: 'Открыть',
   },
   en: {
     loading: 'Loading data...',
@@ -49,12 +54,27 @@ const MODULE_COPY: Record<
     errorFallback: 'Failed to load data.',
     yes: 'Yes',
     no: 'No',
+    open: 'Open',
   },
 }
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 
 function displayValue(value: unknown, yes: string, no: string): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'boolean') return value ? yes : no
+  if (typeof value === 'string' && ISO_DATE_RE.test(value)) {
+    const parsed = new Date(value)
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleString('uz-UZ', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    }
+  }
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
@@ -64,6 +84,7 @@ export function ModulePage({
   description,
   endpoint,
   columns,
+  rowLinkPrefix,
 }: ModulePageProps) {
   const { language } = useLanguage()
   const copy = MODULE_COPY[language]
@@ -108,28 +129,78 @@ export function ModulePage({
           </div>
         )}
         {rows !== null && rows.length > 0 && (
-          <div className="module-page__table-wrap">
-            <table className="module-page__table">
-              <thead>
-                <tr>
-                  {columns.map((column) => (
-                    <th key={column.key}>{column.label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => (
-                  <tr key={String(row.id ?? index)}>
+          <>
+            <div className="module-page__table-wrap applications-table-wrap--desktop">
+              <table className="module-page__table">
+                <thead>
+                  <tr>
                     {columns.map((column) => (
-                      <td key={column.key}>
-                        {displayValue(row[column.key], copy.yes, copy.no)}
-                      </td>
+                      <th key={column.key}>{column.label}</th>
                     ))}
+                    {rowLinkPrefix && <th />}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => {
+                    const rowId = row.id
+                    return (
+                      <tr key={String(rowId ?? index)}>
+                        {columns.map((column) => (
+                          <td key={column.key}>
+                            {displayValue(row[column.key], copy.yes, copy.no)}
+                          </td>
+                        ))}
+                        {rowLinkPrefix && rowId !== undefined && (
+                          <td>
+                            <Link
+                              to={`${rowLinkPrefix}/${rowId}`}
+                              className="btn-chip"
+                            >
+                              <Eye size={14} />
+                              <span>{copy.open}</span>
+                            </Link>
+                          </td>
+                        )}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="application-mobile-cards">
+              {rows.map((row, index) => {
+                const rowId = row.id
+                return (
+                  <article
+                    key={String(rowId ?? index)}
+                    className="application-mobile-card"
+                  >
+                    <dl className="module-mobile-dl">
+                      {columns.map((column) => (
+                        <div key={column.key} className="module-mobile-dl__row">
+                          <dt>{column.label}</dt>
+                          <dd>
+                            {displayValue(row[column.key], copy.yes, copy.no)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {rowLinkPrefix && rowId !== undefined && (
+                      <Link
+                        to={`${rowLinkPrefix}/${rowId}`}
+                        className="btn-card-primary"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        <Eye size={15} />
+                        <span>{copy.open}</span>
+                      </Link>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </>
         )}
       </div>
     </section>

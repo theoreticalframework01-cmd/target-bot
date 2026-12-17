@@ -60,8 +60,8 @@ describe('EmployeeManagementPage', () => {
     )
 
     await waitFor(() => screen.getByText('employee1'))
-    expect(screen.getByText('Employee One')).toBeTruthy()
-    expect(screen.getByText('#3')).toBeTruthy()
+    expect(screen.getAllByText('Employee One').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('#3').length).toBeGreaterThan(0)
   })
 
   it('creates an employee with first name, last name, login, and password', async () => {

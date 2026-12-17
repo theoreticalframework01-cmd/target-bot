@@ -322,6 +322,7 @@ function App() {
                     : 'Ruxsat berilgan nomzod profillari.'
               }
               endpoint="/api/candidates/"
+              rowLinkPrefix="/candidates"
               columns={[
                 { key: 'id', label: 'ID' },
                 {

@@ -171,46 +171,75 @@ export function EmployeeManagementPage() {
           </div>
         )}
         {!loading && employees && employees.results.length > 0 && (
-          <div className="module-page__table-wrap">
-            <table className="employee-page__table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>{t('employees_col_name')}</th>
-                  <th>{t('employees_col_login')}</th>
-                  <th>{t('employees_col_status')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {employees.results.map((employee) => (
-                  <tr
-                    key={employee.id}
-                    tabIndex={0}
-                    onClick={() => navigate(`/employees/${employee.id}`)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        navigate(`/employees/${employee.id}`)
-                      }
-                    }}
-                  >
-                    <td>#{employee.id}</td>
-                    <td>{employee.full_name}</td>
-                    <td>{employee.username}</td>
-                    <td>
-                      <span
-                        className={`employee-status employee-status--${
-                          employee.is_active ? 'active' : 'inactive'
-                        }`}
-                      >
-                        {employee.is_active ? 'Faol' : 'Faolsiz'}
-                      </span>
-                    </td>
+          <>
+            <div className="module-page__table-wrap applications-table-wrap--desktop">
+              <table className="employee-page__table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>{t('employees_col_name')}</th>
+                    <th>{t('employees_col_login')}</th>
+                    <th>{t('employees_col_status')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {employees.results.map((employee) => (
+                    <tr
+                      key={employee.id}
+                      tabIndex={0}
+                      onClick={() => navigate(`/employees/${employee.id}`)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          navigate(`/employees/${employee.id}`)
+                        }
+                      }}
+                    >
+                      <td>#{employee.id}</td>
+                      <td>{employee.full_name}</td>
+                      <td>{employee.username}</td>
+                      <td>
+                        <span
+                          className={`employee-status employee-status--${
+                            employee.is_active ? 'active' : 'inactive'
+                          }`}
+                        >
+                          {employee.is_active ? t('common_active') : t('common_inactive')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="application-mobile-cards">
+              {employees.results.map((employee) => (
+                <article
+                  key={employee.id}
+                  className="application-mobile-card"
+                  onClick={() => navigate(`/employees/${employee.id}`)}
+                >
+                  <div className="application-mobile-card__top">
+                    <div>
+                      <span className="application-mobile-card__id">#{employee.id}</span>
+                      <h3>{employee.full_name}</h3>
+                    </div>
+                    <span
+                      className={`employee-status employee-status--${
+                        employee.is_active ? 'active' : 'inactive'
+                      }`}
+                    >
+                      {employee.is_active ? t('common_active') : t('common_inactive')}
+                    </span>
+                  </div>
+                  <div className="application-mobile-card__meta">
+                    <span>@{employee.username}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </div>
 

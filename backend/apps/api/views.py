@@ -587,7 +587,11 @@ class CandidateViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = Applicant.objects.annotate(
-            application_count=Count("applications", distinct=True)
+            application_count=Count(
+                "applications",
+                filter=Q(applications__status=Application.Status.SUBMITTED),
+                distinct=True,
+            )
         )
         if not is_platform_owner(self.request.user):
             queryset = queryset.filter(
