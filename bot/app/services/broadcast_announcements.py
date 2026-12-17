@@ -121,6 +121,16 @@ def register_bot_user(
 
 
 @sync_to_async
+def get_bot_user_language(telegram_user_id: int) -> str | None:
+    lang = (
+        TelegramBotUser.objects.filter(telegram_user_id=telegram_user_id)
+        .values_list("language", flat=True)
+        .first()
+    )
+    return lang if lang in {"uz", "ru", "en"} else None
+
+
+@sync_to_async
 def update_bot_user_language(telegram_user_id: int, language: str) -> None:
     if language not in {"uz", "ru", "en"}:
         raise ValueError("Unsupported Telegram user language.")

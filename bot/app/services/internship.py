@@ -36,8 +36,8 @@ INTERNSHIP_DIRECTIONS = (
 )
 
 
-def _choice_options(*keys: str) -> list[str]:
-    return [translate("uz", key) for key in keys]
+def _choice_options(language: str, *keys: str) -> list[str]:
+    return [translate(language, key) for key in keys]
 
 
 def validate_motivation_letter(text: str) -> str:
@@ -67,8 +67,8 @@ def _internship_departments() -> list[str]:
     return list(DEFAULT_ORG_DEPARTMENTS)
 
 
-def internship_questionnaire() -> list[dict[str, object]]:
-    """Return the complete Uzbek internship application snapshot."""
+def internship_questionnaire(language: str = "uz") -> list[dict[str, object]]:
+    """Return the complete internship application snapshot in the user's language."""
     items = [
         ("name", "short_text", [], True),
         ("birth_date", "date", [], True),
@@ -77,6 +77,7 @@ def internship_questionnaire() -> list[dict[str, object]]:
             "1", "2", "3", "4", "5",
         ], True),
         ("education_mode", "single_choice", _choice_options(
+            language,
             "app_edu_full_time",
             "app_edu_part_time",
             "app_edu_evening",
@@ -85,21 +86,25 @@ def internship_questionnaire() -> list[dict[str, object]]:
         ), True),
         ("internship_dates", "internship_dates", [], True),
         ("uzbek", "single_choice", _choice_options(
+            language,
             "app_option_language_beginner",
             "app_option_language_intermediate",
             "app_option_language_proficient",
         ), True),
         ("russian", "single_choice", _choice_options(
+            language,
             "app_option_language_beginner",
             "app_option_language_intermediate",
             "app_option_language_proficient",
         ), True),
         ("english", "single_choice", _choice_options(
+            language,
             "app_option_language_beginner",
             "app_option_language_intermediate",
             "app_option_language_proficient",
         ), True),
         ("marital", "single_choice", _choice_options(
+            language,
             "app_option_marital_single",
             "app_option_marital_married",
             "app_option_marital_divorced",
@@ -135,7 +140,7 @@ def internship_questionnaire() -> list[dict[str, object]]:
         {
             "key": f"general:{key}",
             "section": "general",
-            "text": translate("uz", text_keys[key]),
+            "text": translate(language, text_keys[key]),
             "type": question_type,
             "options": options,
             "required": required,

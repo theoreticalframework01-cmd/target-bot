@@ -192,6 +192,7 @@ def begin_internship_application(
     user,
     vacancy_id: int,
     questionnaire: list[dict],
+    language: str = "uz",
 ) -> dict:
     """Create an internship draft from the exact independent snapshot."""
     applicant, _ = Applicant.objects.update_or_create(
@@ -218,7 +219,7 @@ def begin_internship_application(
     application = Application.objects.create(
         applicant=applicant,
         vacancy=vacancy,
-        language="uz",
+        language=language if language in {"uz", "ru", "en"} else "uz",
         question_snapshot=questionnaire,
     )
     return {

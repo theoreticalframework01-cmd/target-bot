@@ -527,8 +527,29 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_question_salary": "💰 Укажите ожидаемую месячную зарплату (в сумах).",
         "app_question_car": "🚗 У вас есть личный автомобиль?",
         "app_question_criminal": "⚖️ Были ли вы осуждены?",
-        "app_question_photo": "📸 Отправьте свою фотографию.\nОтправить её можно как фото или как файл изображения.",
-        "app_question_video": "🎥 Отправьте ознакомительное видео продолжительностью около 1 минуты.\nМожно отправить обычное видео, видеосообщение Telegram (кружок) или видеофайл.",
+        "app_question_photo": (
+            "🤵  Отправьте вашу фотографию.\n"
+            "(Можете сделать селфи на телефон)\n\n"
+            "❗️ Правила фотосъёмки:\n"
+            "- в кадре должна быть верхняя часть тела (от груди и выше) ✅\n"
+            "- лицо должно быть чётко видно ✅\n"
+            "- фото не должно быть отредактировано (без монтажа) ✅"
+        ),
+        "app_question_video": (
+            "📹 Представьтесь в 1-минутном видео!\n\n"
+            "❗️ Правила записи видео:\n\n"
+            "- Длительность видео должна быть около 1 минуты ✅\n"
+            "- Лицо должно быть чётко видно ✅\n"
+            "- Видео должно быть без монтажа ✅\n"
+            "- Голос должен быть чётко слышен ✅\n\n"
+            "⏺️ Ответьте подробно на следующие вопросы:\n\n"
+            "- Какие у вас есть достижения?\n"
+            "- Какие ваши качества подходят для этой вакансии?\n"
+            "- Какой у вас опыт работы?\n"
+            "- Почему вы хотите присоединиться к нашей команде?\n\n"
+            "🎥 Вы можете отправить видео в формате кружка Telegram (видеосообщение).\n\n"
+            "Примечание: отправка других фото или аудио вместо видеопрезентации увеличивает срок рассмотрения вашей заявки."
+        ),
         "app_question_location": "📍 Отправьте ваше местоположение через Telegram.",
         "app_offer_prompt": "Сначала ознакомьтесь с полным текстом по ссылке ниже, затем подтвердите согласие с условиями.",
         "app_uploaded_files_count": "📎 Загружено файлов: {count}",
@@ -614,8 +635,29 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_question_salary": "💰 Enter your expected monthly salary (in Uzbekistani soums).",
         "app_question_car": "🚗 Do you own a car?",
         "app_question_criminal": "⚖️ Have you ever been convicted of a crime?",
-        "app_question_photo": "📸 Send your photo.\nSend it as a photo or as an image file.",
-        "app_question_video": "🎥 Send a one-minute introduction video.\nYou can send a regular video, a Telegram video message (round video), or a video file.",
+        "app_question_photo": (
+            "🤵  Send your photo.\n"
+            "(You can take a selfie on your phone)\n\n"
+            "❗️ Photo rules:\n"
+            "- chest-up framing ✅\n"
+            "- your face must be clearly visible ✅\n"
+            "- photo must be unedited (no montage) ✅"
+        ),
+        "app_question_video": (
+            "📹 Introduce yourself in a 1-minute video!\n\n"
+            "❗️ Video recording rules:\n\n"
+            "- Video duration should be around 1 minute ✅\n"
+            "- Your face must be clearly visible ✅\n"
+            "- Unedited video (no montage) ✅\n"
+            "- Clear audio is important ✅\n\n"
+            "⏺️ Please answer the following questions clearly:\n\n"
+            "- What achievements do you have?\n"
+            "- Which of your strengths fit this vacancy?\n"
+            "- What experience do you have?\n"
+            "- Why do you want to join our team?\n\n"
+            "🎥 You may use Telegram's round video message format.\n\n"
+            "Note: sending photos or audio instead of a video introduction will delay the review of your application."
+        ),
         "app_question_location": "📍 Send your location through Telegram.",
         "app_offer_prompt": "First, read the full text using the link below, then confirm that you accept its terms.",
         "app_uploaded_files_count": "📎 Files uploaded: {count}",
@@ -914,14 +956,64 @@ TALENT_TRANSLATIONS = {
 }
 
 
+INTERNSHIP_EXTRA_TRANSLATIONS = {
+    "ru": {
+        "app_internship_intro": (
+            "🎓 Заявка на программу стажировки.\n\n"
+            "Сначала выберите филиал, затем отдел и направление стажировки."
+        ),
+        "app_internship_branch_prompt": "Выберите филиал для прохождения стажировки:",
+        "app_internship_direction_prompt": "Выберите направление стажировки:",
+        "app_internship_no_branches": "Пока нет активных филиалов для стажировки.",
+        "app_internship_branches_unavailable": "Не удалось загрузить список филиалов.",
+        "app_internship_directions_unavailable": "Не удалось загрузить направления стажировки.",
+        "app_internship_education_and_faculty": "🏫 Укажите ваш вуз и факультет / направление обучения.",
+        "app_education_mode_question": "🎓 Выберите форму обучения:",
+        "app_edu_full_time": "Очная",
+        "app_edu_part_time": "Заочная",
+        "app_edu_evening": "Вечерняя",
+        "app_edu_special_part_time": "Специальная заочная",
+        "app_edu_remote": "Дистанционная",
+        "app_internship_dates_question": "📅 Укажите желаемые даты стажировки (например: 01.06.2026 - 30.06.2026).",
+        "app_internship_motivation_question": "✍️ Почему вы хотите пройти стажировку в Target International School?",
+        "app_internship_invalid_motivation": "Пожалуйста, напишите мотивационное письмо.",
+    },
+    "en": {
+        "app_internship_intro": (
+            "🎓 Internship Program Application.\n\n"
+            "First select a branch, then a department and internship direction."
+        ),
+        "app_internship_branch_prompt": "Select a branch for your internship:",
+        "app_internship_direction_prompt": "Select an internship direction:",
+        "app_internship_no_branches": "There are no active branches for internship right now.",
+        "app_internship_branches_unavailable": "Could not load the branch list.",
+        "app_internship_directions_unavailable": "Could not load internship directions.",
+        "app_internship_education_and_faculty": "🏫 Enter your university and faculty / field of study.",
+        "app_education_mode_question": "🎓 Select your study mode:",
+        "app_edu_full_time": "Full-time",
+        "app_edu_part_time": "Part-time",
+        "app_edu_evening": "Evening",
+        "app_edu_special_part_time": "Special part-time",
+        "app_edu_remote": "Remote",
+        "app_internship_dates_question": "📅 Enter your preferred internship dates (e.g. 01.06.2026 - 30.06.2026).",
+        "app_internship_motivation_question": "✍️ Why would you like to do an internship at Target International School?",
+        "app_internship_invalid_motivation": "Please enter your motivation letter.",
+    },
+}
+
 for _locale, _messages in APPLICATION_TRANSLATIONS.items():
     TRANSLATIONS[_locale].update(_messages)
 for _locale, _messages in QUESTIONNAIRE_TRANSLATIONS.items():
     TRANSLATIONS[_locale].update(_messages)
 for _locale, _messages in TALENT_TRANSLATIONS.items():
     TRANSLATIONS[_locale].update(_messages)
+for _locale, _messages in INTERNSHIP_EXTRA_TRANSLATIONS.items():
+    TRANSLATIONS[_locale].update(_messages)
 
 
 def translate(language: str, key: str) -> str:
-    """Return a translated string, falling back to Uzbek for unknown locales."""
-    return TRANSLATIONS.get(language, TRANSLATIONS[DEFAULT_LANGUAGE])[key]
+    """Return a translated string, falling back to Uzbek for unknown locales or missing keys."""
+    locale_table = TRANSLATIONS.get(language, TRANSLATIONS[DEFAULT_LANGUAGE])
+    if key in locale_table:
+        return locale_table[key]
+    return TRANSLATIONS[DEFAULT_LANGUAGE][key]

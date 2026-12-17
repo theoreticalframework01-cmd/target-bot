@@ -54,6 +54,9 @@ user_languages: dict[int, str] = {}
 
 ABOUT_BUTTONS = {translate(locale, "about") for locale in LANGUAGES}
 VACANCY_MENU_BUTTONS = {translate(locale, "vacancies") for locale in LANGUAGES}
+LANGUAGE_MENU_BUTTONS = {translate(locale, "language") for locale in LANGUAGES}
+BRANCH_MENU_BUTTONS = {translate(locale, "branches") for locale in LANGUAGES}
+BACK_BUTTONS = {translate(locale, "back") for locale in LANGUAGES}
 BACK_TO_MAIN_MENU_BUTTONS = {
     translate(locale, key)
     for locale in LANGUAGES
@@ -72,6 +75,21 @@ pending_restart_active: dict[int, bool] = {}
 
 def get_user_language(user_id: int) -> str:
     return user_languages.get(user_id, DEFAULT_LANGUAGE)
+
+
+async def resolve_user_language(user_id: int) -> str:
+    if user_id in user_languages:
+        return user_languages[user_id]
+    try:
+        from bot.app.services.broadcast_announcements import get_bot_user_language
+
+        stored = await get_bot_user_language(user_id)
+        if stored in LANGUAGES:
+            user_languages[user_id] = stored
+            return stored
+    except DatabaseError:
+        pass
+    return DEFAULT_LANGUAGE
 
 
 async def show_main_menu(
@@ -134,10 +152,11 @@ async def show_internship_branches(
     message: Message,
     *,
     show_intro: bool = True,
+    language: str | None = None,
 ) -> None:
-    """Open the Uzbek internship branch selector."""
+    """Open the internship branch selector."""
     user_id = message.from_user.id
-    language = "uz"
+    language = language or get_user_language(user_id)
     try:
         branches = await list_active_branches()
     except DatabaseError:
@@ -170,12 +189,13 @@ async def show_internship_branches(
 async def show_internship_departments(
     message: Message,
     branch_id: int,
+    language: str | None = None,
 ) -> None:
     """Open department selector for the selected internship branch."""
     from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
 
     user_id = message.from_user.id
-    language = "uz"
+    language = language or get_user_language(user_id)
     departments = list(DEFAULT_ORG_DEPARTMENTS)
     items = [{"title": dept, "button": dept} for dept in departments]
     user_vacancy_states[user_id] = {
@@ -193,12 +213,13 @@ async def show_internship_directions(
     message: Message,
     branch_id: int,
     department: str | None = None,
+    language: str | None = None,
 ) -> None:
     """Open internship directions filtered by the selected department."""
     from bot.app.services.talent import positions_for_department
 
     user_id = message.from_user.id
-    language = "uz"
+    language = language or get_user_language(user_id)
     allowed_directions = (
         positions_for_department(department)
         if department
@@ -597,7 +618,7 @@ async def about_handler(message: Message) -> None:
     user_vacancy_states.pop(message.from_user.id, None)
     from bot.app.handlers.applications import set_user_in_main_menu
     set_user_in_main_menu(message.from_user.id)
-    language = get_user_language(message.from_user.id)
+    language = await resolve_user_language(message.from_user.id)
     callback = getattr(message, "callback_query", None)
     if callback is not None:
         await clear_inline_keyboard(callback.message)
@@ -616,7 +637,7 @@ async def vacancies_menu_handler(message: Message) -> None:
         return
 
     user_id = message.from_user.id
-    language = get_user_language(user_id)
+    language = await resolve_user_language(user_id)
     user_branch_options.pop(user_id, None)
     users_viewing_branch_details.discard(user_id)
     from bot.app.handlers.applications import set_user_in_main_menu
@@ -630,7 +651,7 @@ async def menu_handler(message: Message) -> None:
         return
 
     user_id = message.from_user.id
-    language = get_user_language(user_id)
+    language = await resolve_user_language(user_id)
     text = message.text
     if user_id in pending_restart_active:
         if text == translate(language, "restart_confirm"):
@@ -836,7 +857,7 @@ async def menu_handler(message: Message) -> None:
                     return
                 from bot.app.handlers.applications import start_internship_application
 
-                if await start_internship_application(message, int(vacancy["id"])):
+                if await start_internship_application(message, int(vacancy["id"]), language):
                     user_vacancy_states.pop(user_id, None)
                 return
 
@@ -882,12 +903,12 @@ async def menu_handler(message: Message) -> None:
                 await show_vacancy_list(message, language, category)
                 return
 
-    if text == translate(language, "branches"):
+    if text in BRANCH_MENU_BUTTONS:
         user_vacancy_states.pop(user_id, None)
         await show_branch_list(message, language)
         return
 
-    if text == translate(language, "language"):
+    if text in LANGUAGE_MENU_BUTTONS:
         user_branch_options.pop(user_id, None)
         users_viewing_branch_details.discard(user_id)
         user_vacancy_states.pop(user_id, None)
@@ -897,7 +918,7 @@ async def menu_handler(message: Message) -> None:
         )
         return
 
-    if text == translate(language, "back"):
+    if text in BACK_BUTTONS:
         if user_id in users_viewing_branch_details:
             await show_branch_list(message, language)
             return

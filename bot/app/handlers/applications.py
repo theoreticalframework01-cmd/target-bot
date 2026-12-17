@@ -653,7 +653,7 @@ async def _render(
         sync_status = await repo.sync_internship_draft_questionnaire(
             app["id"],
             user_id,
-            internship_questionnaire(),
+            internship_questionnaire(app["language"]),
         )
     elif app.get("category_slug") == "referral":
         branches, _ = await sync_to_async(build_referral_options)()
@@ -1140,8 +1140,9 @@ async def start_application(message: Message, vacancy_id: int, language: str) ->
 async def start_internship_application(
     message: Message,
     vacancy_id: int,
+    language: str = "uz",
 ) -> bool:
-    """Create or resume an Uzbek internship application."""
+    """Create or resume an internship application in the user's language."""
     if message.from_user is None:
         return False
 
@@ -1149,10 +1150,11 @@ async def start_internship_application(
         result = await repo.begin_internship_application(
             message.from_user,
             vacancy_id,
-            internship_questionnaire(),
+            internship_questionnaire(language),
+            language=language,
         )
     except DatabaseError:
-        await message.answer(translate("uz", "app_unavailable"))
+        await message.answer(translate(language, "app_unavailable"))
         return False
 
     if result.get("error") == "vacancy":
@@ -1327,7 +1329,7 @@ async def handle_application_message(message: Message) -> bool:
         sync_status = await repo.sync_internship_draft_questionnaire(
             app["id"],
             user_id,
-            internship_questionnaire(),
+            internship_questionnaire(app["language"]),
         )
     elif app.get("category_slug") == "referral":
         branches, positions = await sync_to_async(build_referral_options)()
@@ -1684,7 +1686,7 @@ async def application_callback(callback: CallbackQuery):
         sync_status = await repo.sync_internship_draft_questionnaire(
             app["id"],
             user_id,
-            internship_questionnaire(),
+            internship_questionnaire(app["language"]),
         )
     elif app.get("category_slug") == "referral":
         branches, positions = await sync_to_async(build_referral_options)()
@@ -1984,7 +1986,7 @@ async def application_media(message: Message):
         sync_status = await repo.sync_internship_draft_questionnaire(
             app["id"],
             message.from_user.id,
-            internship_questionnaire(),
+            internship_questionnaire(app["language"]),
         )
     elif app.get("category_slug") == "referral":
         branches, positions = await sync_to_async(build_referral_options)()
