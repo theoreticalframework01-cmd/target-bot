@@ -99,6 +99,7 @@ def _application_payload(row: Application) -> dict:
         "id": row.pk,
         "vacancy_id": row.vacancy_id,
         "vacancy": row.vacancy.title,
+        "department": row.vacancy.department.name if row.vacancy.department else "",
         "category_slug": row.vacancy.category.slug,
         "snapshot": row.question_snapshot,
         "step": row.current_step,
@@ -399,6 +400,18 @@ def sync_internship_draft_questionnaire(
         row.current_step = 0
         row.save(update_fields=["question_snapshot", "current_step", "updated_at"])
         return "updated"
+    step = min(row.current_step, len(current_snapshot), len(questionnaire))
+    same_answered_prefix = [
+        q.get("key") for q in current_snapshot[:step]
+    ] == [q.get("key") for q in questionnaire[:step]]
+    answered_keys = set(
+        row.answers.values_list("question_key", flat=True)
+    )
+    future_keys = {q.get("key") for q in questionnaire}
+    if same_answered_prefix and answered_keys.issubset(future_keys):
+        row.question_snapshot = questionnaire
+        row.save(update_fields=["question_snapshot", "updated_at"])
+        return "updated"
     row.status = Application.Status.ARCHIVED
     row.save(update_fields=["status", "updated_at"])
     return "archived"
@@ -440,6 +453,18 @@ def sync_referral_draft_questionnaire(
         row.question_snapshot = questionnaire
         row.current_step = 0
         row.save(update_fields=["question_snapshot", "current_step", "updated_at"])
+        return "updated"
+    step = min(row.current_step, len(current_snapshot), len(questionnaire))
+    same_answered_prefix = [
+        q.get("key") for q in current_snapshot[:step]
+    ] == [q.get("key") for q in questionnaire[:step]]
+    answered_keys = set(
+        row.answers.values_list("question_key", flat=True)
+    )
+    future_keys = {q.get("key") for q in questionnaire}
+    if same_answered_prefix and answered_keys.issubset(future_keys):
+        row.question_snapshot = questionnaire
+        row.save(update_fields=["question_snapshot", "updated_at"])
         return "updated"
     row.status = Application.Status.ARCHIVED
     row.save(update_fields=["status", "updated_at"])
@@ -488,6 +513,18 @@ def sync_talent_draft_questionnaire(
         row.current_step = 0
         row.save(update_fields=["question_snapshot", "current_step", "updated_at"])
         return "updated"
+    step = min(row.current_step, len(current_snapshot), len(questionnaire))
+    same_answered_prefix = [
+        q.get("key") for q in current_snapshot[:step]
+    ] == [q.get("key") for q in questionnaire[:step]]
+    answered_keys = set(
+        row.answers.values_list("question_key", flat=True)
+    )
+    future_keys = {q.get("key") for q in questionnaire}
+    if same_answered_prefix and answered_keys.issubset(future_keys):
+        row.question_snapshot = questionnaire
+        row.save(update_fields=["question_snapshot", "updated_at"])
+        return "updated"
     row.status = Application.Status.ARCHIVED
     row.save(update_fields=["status", "updated_at"])
     return "archived"
@@ -495,9 +532,20 @@ def sync_talent_draft_questionnaire(
 
 @sync_to_async
 def get_application(application_id: int, telegram_user_id: int) -> dict | None:
-    row = Application.objects.select_related("vacancy", "vacancy__category", "applicant").filter(
-        pk=application_id, applicant__telegram_user_id=telegram_user_id, status=Application.Status.DRAFT
-    ).first()
+    row = (
+        Application.objects.select_related(
+            "vacancy",
+            "vacancy__category",
+            "vacancy__department",
+            "applicant",
+        )
+        .filter(
+            pk=application_id,
+            applicant__telegram_user_id=telegram_user_id,
+            status=Application.Status.DRAFT,
+        )
+        .first()
+    )
     if not row:
         return None
     return _application_payload(row)
@@ -507,7 +555,12 @@ def get_application(application_id: int, telegram_user_id: int) -> dict | None:
 def get_draft_application(telegram_user_id: int) -> dict | None:
     """Return the only draft owned by a Telegram user, if one exists."""
     row = (
-        Application.objects.select_related("vacancy", "vacancy__category", "applicant")
+        Application.objects.select_related(
+            "vacancy",
+            "vacancy__category",
+            "vacancy__department",
+            "applicant",
+        )
         .filter(
             applicant__telegram_user_id=telegram_user_id,
             status=Application.Status.DRAFT,

@@ -67,8 +67,21 @@ def _internship_departments() -> list[str]:
     return list(DEFAULT_ORG_DEPARTMENTS)
 
 
-def internship_questionnaire(language: str = "uz") -> list[dict[str, object]]:
+def internship_questionnaire(
+    language: str = "uz",
+    department: str | None = None,
+    position: str | None = None,
+) -> list[dict[str, object]]:
     """Return the complete internship application snapshot in the user's language."""
+    from bot.app.services.role_questions import role_specific_questions
+
+    language_levels = _choice_options(
+        language,
+        "app_option_language_unknown",
+        "app_option_language_beginner",
+        "app_option_language_intermediate",
+        "app_option_language_proficient",
+    )
     items = [
         ("name", "short_text", [], True),
         ("birth_date", "date", [], True),
@@ -85,24 +98,9 @@ def internship_questionnaire(language: str = "uz") -> list[dict[str, object]]:
             "app_edu_remote",
         ), True),
         ("internship_dates", "internship_dates", [], True),
-        ("uzbek", "single_choice", _choice_options(
-            language,
-            "app_option_language_beginner",
-            "app_option_language_intermediate",
-            "app_option_language_proficient",
-        ), True),
-        ("russian", "single_choice", _choice_options(
-            language,
-            "app_option_language_beginner",
-            "app_option_language_intermediate",
-            "app_option_language_proficient",
-        ), True),
-        ("english", "single_choice", _choice_options(
-            language,
-            "app_option_language_beginner",
-            "app_option_language_intermediate",
-            "app_option_language_proficient",
-        ), True),
+        ("uzbek", "single_choice", language_levels, True),
+        ("russian", "single_choice", language_levels, True),
+        ("english", "single_choice", language_levels, True),
         ("marital", "single_choice", _choice_options(
             language,
             "app_option_marital_single",
@@ -136,7 +134,7 @@ def internship_questionnaire(language: str = "uz") -> list[dict[str, object]]:
         "photo": "app_question_photo",
         "video": "app_question_video",
     }
-    return [
+    snapshot: list[dict[str, object]] = [
         {
             "key": f"general:{key}",
             "section": "general",
@@ -144,7 +142,21 @@ def internship_questionnaire(language: str = "uz") -> list[dict[str, object]]:
             "type": question_type,
             "options": options,
             "required": required,
-            "position": position,
+            "position": position_idx,
         }
-        for position, (key, question_type, options, required) in enumerate(items)
+        for position_idx, (key, question_type, options, required) in enumerate(items)
     ]
+    specific = role_specific_questions(
+        language,
+        department=department,
+        position=position,
+        is_internship=True,
+    )
+    if specific:
+        # Insert schedule & role-specific questions right before photo/video
+        insert_at = max(0, len(snapshot) - 2)
+        for offset, q in enumerate(specific):
+            snapshot.insert(insert_at + offset, q)
+        for idx, q in enumerate(snapshot):
+            q["position"] = idx
+    return snapshot

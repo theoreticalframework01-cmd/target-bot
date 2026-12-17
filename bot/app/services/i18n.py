@@ -279,9 +279,9 @@ APPLICATION_TRANSLATIONS = {
         "app_referral_candidate_phone": "📱 Nomzodning telefon raqami?",
         "app_referral_candidate_branch": "📍 Nomzodning afzal ko‘rgan filialini tanlang.",
         "app_referral_recommended_position": "💼 Tavsiya qilinayotgan lavozimni tanlang.",
-        "app_referral_reason": "✍️ Nima uchun bu shaxsni tavsiya qilasiz? (2–3 gap)",
+        "app_referral_reason": "✍️ Nima uchun bu shaxsni tavsiya qilasiz? (Qisqacha yozing)",
         "app_referral_candidate_consent": "📞 Nomzod telefon orqali bog‘lanishga rozimi?",
-        "app_referral_reason_required": "Iltimos, tavsiya sababini 2–3 gap bilan yozing.",
+        "app_referral_reason_required": "Iltimos, tavsiya sababini qisqacha yozing.",
         "talent_joining_time": "Qachon ishga kirishni xohlaysiz?",
         "talent_join_1_2": "1–2 oy ichida",
         "talent_join_2_4": "2–4 oy ichida",
@@ -497,6 +497,7 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_option_marital_married": "Turmush qurgan",
         "app_option_marital_divorced": "Ajrashgan",
         "app_option_language_cannot": "Bilmayman",
+        "app_option_language_unknown": "⚪ Bilmayman",
         "app_option_language_advanced": "Yuqori",
         "app_option_language_native": "Ona tili darajasida",
         "app_option_language_beginner": "🟢 Boshlang'ich — oddiy so'z va gaplarni tushunaman.",
@@ -557,6 +558,7 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_option_marital_married": "Женат / замужем",
         "app_option_marital_divorced": "Разведён / разведена",
         "app_option_language_cannot": "Не знаю",
+        "app_option_language_unknown": "⚪ Не владею",
         "app_option_language_advanced": "Высокий",
         "app_option_language_native": "Родной",
         "app_option_language_beginner": "🟢 Начальный — понимаю простые слова и предложения.",
@@ -572,9 +574,9 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_referral_candidate_phone": "📱 Номер телефона кандидата?",
         "app_referral_candidate_branch": "📍 Выберите предпочитаемый филиал кандидата.",
         "app_referral_recommended_position": "💼 Выберите должность или направление для рекомендации.",
-        "app_referral_reason": "✍️ Почему вы рекомендуете этого человека? (2–3 предложения)",
+        "app_referral_reason": "✍️ Почему вы рекомендуете этого человека? (Кратко опишите)",
         "app_referral_candidate_consent": "📞 Согласен ли кандидат на телефонный звонок?",
-        "app_referral_reason_required": "Пожалуйста, опишите причину рекомендации в 2–3 предложениях.",
+        "app_referral_reason_required": "Пожалуйста, кратко опишите причину рекомендации.",
         "talent_joining_time": "Когда вы готовы приступить к работе?",
         "talent_join_1_2": "В течение 1–2 месяцев",
         "talent_join_2_4": "В течение 2–4 месяцев",
@@ -665,6 +667,7 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_option_marital_married": "Married",
         "app_option_marital_divorced": "Divorced",
         "app_option_language_cannot": "I don't know",
+        "app_option_language_unknown": "⚪ Don't know",
         "app_option_language_advanced": "Advanced",
         "app_option_language_native": "Native",
         "app_option_language_beginner": "🟢 Beginner — I understand simple words and sentences.",
@@ -680,9 +683,9 @@ QUESTIONNAIRE_TRANSLATIONS = {
         "app_referral_candidate_phone": "📱 Candidate's phone number?",
         "app_referral_candidate_branch": "📍 Select the candidate's preferred branch.",
         "app_referral_recommended_position": "💼 Select the position or direction for the candidate.",
-        "app_referral_reason": "✍️ Why do you recommend this person? (2–3 sentences)",
+        "app_referral_reason": "✍️ Why do you recommend this person? (Briefly explain)",
         "app_referral_candidate_consent": "📞 Does the candidate agree to be contacted by phone?",
-        "app_referral_reason_required": "Please describe the reason for your recommendation in 2–3 sentences.",
+        "app_referral_reason_required": "Please briefly describe the reason for your recommendation.",
         "talent_joining_time": "When would you like to join?",
         "talent_join_1_2": "Within 1–2 months",
         "talent_join_2_4": "Within 2–4 months",
@@ -739,7 +742,7 @@ TALENT_TRANSLATIONS = {
         "talent_joining_time": "Qachon bizning jamoamizning a'zosi bo'lishni xohlaysiz?",
         "talent_department": "Bo'limni tanlang",
         "talent_position": "💼 Qaysi lavozimga hujjat topshiryapsiz?",
-        "talent_name": "👤 F.I.SH ni kiriting\n(misol: Ivanov Ivan Ivanovich)",
+        "talent_name": "👤 F.I.Sh. ni kiriting\n(misol: Alisher Karimov)",
         "talent_birth_date": "📅 Tug'ilgan kuningizni ko'rsating\n(masalan, kk.oo.yyyy):",
         "talent_address": "🏠 Yashash manzili (shahar, tuman, ko'cha / kvartal)",
         "talent_phone": "📱 Telefon raqamingizni yuboring (masalan: +998xxxxxxxxx):",
@@ -773,9 +776,8 @@ TALENT_TRANSLATIONS = {
         "talent_salary": "💵 Kutilayotgan ish haqi darajasini (so'mda) ko'rsating",
         "talent_car": "Shaxsiy avtomobilingiz bormi?",
         "talent_motivation": (
-            "Nima uchun aynan sizni ishga olishimiz kerak? (Ushbu mavzuda 100 ta "
-            "so'zdan iborat Motivatsion xat yozib yuboring. Diqqat! Bu xat saralov "
-            "jarayonida muhim ahamiyatga ega.)"
+            "✍️ Nima uchun aynan sizni ishga olishimiz kerak? "
+            "Tajribangiz va kuchli tomonlaringiz haqida qisqacha yozib yuboring."
         ),
         "talent_invalid_motivation": (
             "Iltimos, motivatsion xat matnini yuboring."
@@ -798,10 +800,9 @@ TALENT_TRANSLATIONS = {
         "talent_offer_read": "Ommaviy oferta bilan tanishib chiqing",
         "talent_offer_accept": "✅ Roziman",
         "talent_confirm_prompt": (
-            "✅ Barcha ma'lumotlar to'g'ri to'ldirilganligini tasdiqlaysizmi ❓\n\n"
-            "🇺🇿 \"Yuborish tugmasini bosganingizdan so'ng biroz muddatdan so'ng, "
-            "siz ariza topshirgan faningizga oid test yuboriladi, testdan "
-            "muvaffaqiyatli o'tganlarning arizasi batafsil ko'rib chiqiladi.\""
+            "✅ Barcha ma'lumotlar to'g'ri to'ldirilganligini tasdiqlaysizmi? ❓\n\n"
+            "Tasdiqlash tugmasini bosganingizdan so'ng arizangiz HR jamoamizga "
+            "yuboriladi va tez orada siz bilan bog'lanamiz."
         ),
         "talent_no_departments": "Hozircha tanlash uchun faol bo'limlar yo'q.",
         "talent_video_too_long": "Tanishtiruv videosi 1 daqiqadan uzun bo'lmasin.",
@@ -817,7 +818,7 @@ TALENT_TRANSLATIONS = {
         "talent_joining_time": "Когда вы хотите стать частью нашей команды?",
         "talent_department": "Выберите отдел",
         "talent_position": "💼 На какую должность вы подаёте заявку?",
-        "talent_name": "👤 Введите Ф.И.О.\n(например: Иванов Иван Иванович)",
+        "talent_name": "👤 Введите Ф.И.О.\n(например: Алексей Смирнов)",
         "talent_birth_date": "📅 Укажите дату рождения\n(например, дд.мм.гггг):",
         "talent_address": "🏠 Адрес проживания (город, район, улица / квартира)",
         "talent_phone": "📱 Отправьте номер телефона (например: +998xxxxxxxxx):",
@@ -861,10 +862,12 @@ TALENT_TRANSLATIONS = {
             "медицинскую справку?"
         ),
         "talent_photo": (
-            "👩 Отправьте свою фотографию.\n"
-            "(Можно сделать селфи на телефоне)\n\n"
-            "❗ Правила съёмки:\n"
-            "Отправьте чёткое фото в хорошем качестве."
+            "🤵  Отправьте вашу фотографию.\n"
+            "(Можете сделать селфи на телефон)\n\n"
+            "❗️ Правила фотосъёмки:\n"
+            "- в кадре должна быть верхняя часть тела (от груди и выше) ✅\n"
+            "- лицо должно быть чётко видно ✅\n"
+            "- фото не должно быть отредактировано (без монтажа) ✅"
         ),
         "talent_learned_about": "❓ Откуда вы узнали о вакансии?",
         "talent_offer_prompt": "Ознакомьтесь с публичной офертой",
@@ -872,9 +875,8 @@ TALENT_TRANSLATIONS = {
         "talent_offer_accept": "✅ Я согласен(-на)",
         "talent_confirm_prompt": (
             "✅ Подтверждаете, что все данные заполнены верно? ❓\n\n"
-            "🇷🇺 После нажатия кнопки отправки через некоторое время вам будет "
-            "отправлен тест по предмету, на который вы подали заявку. Заявки "
-            "кандидатов, успешно прошедших тест, будут рассмотрены подробно."
+            "После нажатия кнопки отправки ваша анкета поступит в HR-отдел, "
+            "и мы скоро свяжемся с вами."
         ),
         "talent_no_departments": "Сейчас нет активных отделов для выбора.",
         "talent_video_too_long": "Ознакомительное видео не должно быть длиннее 1 минуты.",
@@ -891,7 +893,7 @@ TALENT_TRANSLATIONS = {
         "talent_joining_time": "When would you like to become a member of our team?",
         "talent_department": "Select a department",
         "talent_position": "💼 Which position are you applying for?",
-        "talent_name": "👤 Enter your full name\n(example: Ivanov Ivan Ivanovich)",
+        "talent_name": "👤 Enter your full name\n(example: John Carter)",
         "talent_birth_date": "📅 Enter your date of birth\n(for example, DD.MM.YYYY):",
         "talent_address": "🏠 Residential address (city, district, street / apartment)",
         "talent_phone": "📱 Send your phone number (for example: +998xxxxxxxxx):",
@@ -935,10 +937,12 @@ TALENT_TRANSLATIONS = {
             "medical certificate before starting work?"
         ),
         "talent_photo": (
-            "👩 Send your photo.\n"
+            "🤵  Send your photo.\n"
             "(You can take a selfie on your phone)\n\n"
-            "❗ Photo-taking rules:\n"
-            "Send a clear, well-lit photo."
+            "❗️ Photo rules:\n"
+            "- chest-up framing ✅\n"
+            "- your face must be clearly visible ✅\n"
+            "- photo must be unedited (no montage) ✅"
         ),
         "talent_learned_about": "❓ How did you learn about this vacancy?",
         "talent_offer_prompt": "Read the public offer",
@@ -946,9 +950,8 @@ TALENT_TRANSLATIONS = {
         "talent_offer_accept": "✅ I agree",
         "talent_confirm_prompt": (
             "✅ Do you confirm that all information is correct? ❓\n\n"
-            "🇬🇧 After you press Submit, you will receive a test for the subject "
-            "you applied for. Applications from candidates who pass the test "
-            "successfully will be reviewed in detail."
+            "Once submitted, your application will be reviewed by our HR team "
+            "and we will contact you shortly."
         ),
         "talent_no_departments": "There are no active departments to choose from right now.",
         "talent_video_too_long": "The introduction video must not be longer than 1 minute.",
@@ -967,16 +970,25 @@ INTERNSHIP_EXTRA_TRANSLATIONS = {
         "app_internship_no_branches": "Пока нет активных филиалов для стажировки.",
         "app_internship_branches_unavailable": "Не удалось загрузить список филиалов.",
         "app_internship_directions_unavailable": "Не удалось загрузить направления стажировки.",
+        "app_internship_no_directions": "В этом филиале пока нет направлений стажировки.",
+        "app_internship_faculty": "🎓 Укажите ваш факультет или направление обучения.",
         "app_internship_education_and_faculty": "🏫 Укажите ваш вуз и факультет / направление обучения.",
+        "app_internship_medical_question": "🩺 Подтвердите прохождение медицинского осмотра.",
         "app_education_mode_question": "🎓 Выберите форму обучения:",
-        "app_edu_full_time": "Очная",
-        "app_edu_part_time": "Заочная",
-        "app_edu_evening": "Вечерняя",
-        "app_edu_special_part_time": "Специальная заочная",
-        "app_edu_remote": "Дистанционная",
-        "app_internship_dates_question": "📅 Укажите желаемые даты стажировки (например: 01.06.2026 - 30.06.2026).",
+        "app_edu_full_time": "🎓 Очная",
+        "app_edu_part_time": "📚 Заочная",
+        "app_edu_evening": "🌙 Вечерняя",
+        "app_edu_special_part_time": "📝 Специальная заочная",
+        "app_edu_remote": "💻 Дистанционная",
+        "app_internship_dates_question": "📅 Укажите желаемые даты или период стажировки (например: 01.06.2026 - 30.06.2026 или 2 месяца).",
         "app_internship_motivation_question": "✍️ Почему вы хотите пройти стажировку в Target International School?",
         "app_internship_invalid_motivation": "Пожалуйста, напишите мотивационное письмо.",
+        "app_internship_invalid_username": "Telegram username должен начинаться с @ и содержать 5–32 латинских символа, цифр или _.",
+        "app_internship_invalid_name": "Пожалуйста, укажите имя и фамилию полностью.",
+        "app_internship_invalid_text": "Поле не должно быть пустым. Введите понятный текст.",
+        "app_internship_invalid_dates": "Укажите даты стажировки (например: 15.06.2026 - 15.08.2026 или 2 месяца).",
+        "app_internship_video_too_long": "Ознакомительное видео должно быть не длиннее 1 минуты.",
+        "app_internship_invalid_video": "Пожалуйста, отправьте видеосообщение Telegram или видео длительностью до 1 минуты.",
     },
     "en": {
         "app_internship_intro": (
@@ -988,16 +1000,25 @@ INTERNSHIP_EXTRA_TRANSLATIONS = {
         "app_internship_no_branches": "There are no active branches for internship right now.",
         "app_internship_branches_unavailable": "Could not load the branch list.",
         "app_internship_directions_unavailable": "Could not load internship directions.",
+        "app_internship_no_directions": "No internship directions are available at this branch.",
+        "app_internship_faculty": "🎓 Enter your faculty or field of study.",
         "app_internship_education_and_faculty": "🏫 Enter your university and faculty / field of study.",
+        "app_internship_medical_question": "🩺 Confirm your medical checkup status.",
         "app_education_mode_question": "🎓 Select your study mode:",
-        "app_edu_full_time": "Full-time",
-        "app_edu_part_time": "Part-time",
-        "app_edu_evening": "Evening",
-        "app_edu_special_part_time": "Special part-time",
-        "app_edu_remote": "Remote",
-        "app_internship_dates_question": "📅 Enter your preferred internship dates (e.g. 01.06.2026 - 30.06.2026).",
+        "app_edu_full_time": "🎓 Full-time",
+        "app_edu_part_time": "📚 Part-time",
+        "app_edu_evening": "🌙 Evening",
+        "app_edu_special_part_time": "📝 Special part-time",
+        "app_edu_remote": "💻 Remote",
+        "app_internship_dates_question": "📅 Enter your preferred internship dates or duration (e.g. 01.06.2026 - 30.06.2026 or 2 months).",
         "app_internship_motivation_question": "✍️ Why would you like to do an internship at Target International School?",
         "app_internship_invalid_motivation": "Please enter your motivation letter.",
+        "app_internship_invalid_username": "Telegram username must start with @ and be 5–32 letters, numbers, or underscores.",
+        "app_internship_invalid_name": "Please enter your full first and last name.",
+        "app_internship_invalid_text": "This field cannot be empty. Please provide clear information.",
+        "app_internship_invalid_dates": "Enter valid internship dates or period (e.g. 15.06.2026 - 15.08.2026 or 2 months).",
+        "app_internship_video_too_long": "The introduction video must not be longer than 1 minute.",
+        "app_internship_invalid_video": "Please send a Telegram video message or video up to 1 minute long.",
     },
 }
 

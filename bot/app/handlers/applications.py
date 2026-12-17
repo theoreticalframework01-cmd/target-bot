@@ -33,13 +33,20 @@ from bot.app.services.referral import (
     referral_questionnaire,
     validate_referral_reason,
 )
+from bot.app.services.role_questions import (
+    detect_role_profile,
+    is_lightweight_profile,
+    role_specific_questions,
+)
 from bot.app.services.talent import (
     build_talent_options,
     load_dynamic_talent_questions,
+    localized_departments,
     positions_for_department,
     talent_questionnaire,
     validate_talent_motivation,
 )
+from bot.app.services.vacancies import get_active_vacancy
 from bot.app.telegram_navigation import (
     clear_inline_keyboard,
     ensure_callback_answer,
@@ -336,16 +343,19 @@ QUESTION_OPTION_KEYS = {
         "app_edu_level_other",
     ),
     "uzbek": (
+        "app_option_language_unknown",
         "app_option_language_beginner",
         "app_option_language_intermediate",
         "app_option_language_proficient",
     ),
     "russian": (
+        "app_option_language_unknown",
         "app_option_language_beginner",
         "app_option_language_intermediate",
         "app_option_language_proficient",
     ),
     "english": (
+        "app_option_language_unknown",
         "app_option_language_beginner",
         "app_option_language_intermediate",
         "app_option_language_proficient",
@@ -358,14 +368,28 @@ QUESTION_OPTION_KEYS = {
 }
 
 
-def _generic(language):
-    """Build the immutable general-question snapshot for a new application.
+def _generic(
+    language: str,
+    department: str | None = None,
+    position: str | None = None,
+):
+    """Build the smart base + role-specific questionnaire snapshot for a vacancy."""
+    profile = detect_role_profile(department=department, position=position)
+    lightweight = is_lightweight_profile(profile)
 
-    Vacancy details are already bound to the application and are not questions
-    in the candidate questionnaire.
-    """
     items = []
-    for i, (key, text, typ, options, required) in enumerate(GENERIC):
+    for key, _raw_text, typ, options, required in GENERIC:
+        if key in {"car", "criminal"}:
+            continue
+        if lightweight and key in {"english", "computer"}:
+            continue
+
+        item_required = required
+        if key == "certificate_files":
+            item_required = False
+        elif lightweight and key in {"education_institution", "specialization", "video"}:
+            item_required = False
+
         text = translate(language, QUESTION_TEXT_KEYS[key])
         if key in QUESTION_OPTION_KEYS:
             options = [
@@ -379,10 +403,23 @@ def _generic(language):
                 "text": text,
                 "type": typ,
                 "options": options,
-                "required": required,
-                "position": i,
+                "required": item_required,
+                "position": len(items),
             }
         )
+
+    specific = role_specific_questions(
+        language,
+        department=department,
+        position=position,
+    )
+    if specific:
+        # Insert specific role questions right before photo/video/offer
+        insert_idx = max(0, len(items) - 3)
+        for offset, q in enumerate(specific):
+            items.insert(insert_idx + offset, q)
+        for idx, q in enumerate(items):
+            q["position"] = idx
     return items
 
 
@@ -410,14 +447,19 @@ def _validate_internship_question(item: dict, text: str) -> str:
         return normalized
     if key == "general:internship_dates":
         range_match = re.fullmatch(r"(.+?)\s*(?:-|–|—)\s*(.+)", normalized)
-        if range_match is None:
-            raise ValueError("app_internship_invalid_dates")
-        try:
-            start = _parse_internship_date(range_match.group(1))
-            end = _parse_internship_date(range_match.group(2))
-        except ValueError as error:
-            raise ValueError("app_internship_invalid_dates") from error
-        if start > end:
+        if range_match is not None:
+            try:
+                start = _parse_internship_date(range_match.group(1))
+                end = _parse_internship_date(range_match.group(2))
+                if start > end:
+                    raise ValueError("app_internship_invalid_dates")
+                return normalized
+            except ValueError as error:
+                # If both halves look like numeric dates but failed/inverted, reject;
+                # otherwise allow readable periods like "15 iyun - 15 avgust".
+                if re.search(r"\d+\.\d+\.\d+", normalized):
+                    raise ValueError("app_internship_invalid_dates") from error
+        if len(normalized) < 3:
             raise ValueError("app_internship_invalid_dates")
         return normalized
     if key == "general:motivation_letter":
@@ -639,6 +681,58 @@ def _talent_certificates_required(app: dict) -> bool:
     )
 
 
+async def _referral_snapshot(app: dict) -> list[dict[str, object]]:
+    branches, _ = await sync_to_async(build_referral_options)()
+    selected_department = (
+        app.get("answers", {})
+        .get("referral:candidate_department", {})
+        .get("answer")
+    )
+    positions = positions_for_department(
+        str(selected_department) if selected_department else None
+    )
+    return referral_questionnaire(branches, positions, app["language"])
+
+
+async def _internship_snapshot(app: dict) -> list[dict[str, object]]:
+    return internship_questionnaire(
+        app["language"],
+        department=app.get("department") or None,
+        position=app.get("vacancy") or None,
+    )
+
+
+async def _sync_app_draft(app: dict, user_id: int) -> str:
+    slug = app.get("category_slug")
+    if slug == "internship":
+        return await repo.sync_internship_draft_questionnaire(
+            app["id"],
+            user_id,
+            await _internship_snapshot(app),
+        )
+    if slug == "referral":
+        return await repo.sync_referral_draft_questionnaire(
+            app["id"],
+            user_id,
+            await _referral_snapshot(app),
+        )
+    if slug == "reserve":
+        return await repo.sync_talent_draft_questionnaire(
+            app["id"],
+            user_id,
+            await _talent_snapshot(app),
+        )
+    return await repo.sync_draft_questionnaire(
+        app["id"],
+        user_id,
+        _generic(
+            app["language"],
+            department=app.get("department") or None,
+            position=app.get("vacancy") or None,
+        ),
+    )
+
+
 async def _render(
     message: Message,
     app_id: int,
@@ -649,40 +743,7 @@ async def _render(
     app = await repo.get_application(app_id, user_id)
     if not app:
         return
-    if app.get("category_slug") == "internship":
-        sync_status = await repo.sync_internship_draft_questionnaire(
-            app["id"],
-            user_id,
-            internship_questionnaire(app["language"]),
-        )
-    elif app.get("category_slug") == "referral":
-        branches, _ = await sync_to_async(build_referral_options)()
-        selected_department = (
-            app.get("answers", {})
-            .get("referral:candidate_department", {})
-            .get("answer")
-        )
-        positions = positions_for_department(
-            str(selected_department) if selected_department else None
-        )
-        sync_status = await repo.sync_referral_draft_questionnaire(
-            app["id"],
-            user_id,
-            referral_questionnaire(branches, positions, app["language"]),
-        )
-    elif app.get("category_slug") == "reserve":
-        snapshot = await _talent_snapshot(app)
-        sync_status = await repo.sync_talent_draft_questionnaire(
-            app["id"],
-            user_id,
-            snapshot,
-        )
-    else:
-        sync_status = await repo.sync_draft_questionnaire(
-            app["id"],
-            user_id,
-            _generic(app["language"]),
-        )
+    sync_status = await _sync_app_draft(app, user_id)
     if sync_status == "archived":
         await _handle_archived_draft(message, user_id, app["language"])
         return
@@ -1033,17 +1094,17 @@ def _previous_step(app: dict) -> int:
         return 0
     prev = step - 1
     snapshot = app["snapshot"]
-    referral_trigger = app["answers"].get("referral:recommender_employee", {}).get("answer")
-    if referral_trigger is not None:
-        if repo._is_no_answer(app["language"], referral_trigger) and prev_key in {
-            repo.REFERRAL_RECOMMENDER_BRANCH_KEY,
-            repo.REFERRAL_RECOMMENDER_POSITION_KEY,
-        }:
-            for idx, item in enumerate(snapshot):
-                if item["key"] == "referral:recommender_employee":
-                    return idx
     if prev < len(snapshot):
         prev_key = snapshot[prev]["key"]
+        referral_trigger = app["answers"].get("referral:recommender_employee", {}).get("answer")
+        if referral_trigger is not None:
+            if repo._is_no_answer(app["language"], referral_trigger) and prev_key in {
+                repo.REFERRAL_RECOMMENDER_BRANCH_KEY,
+                repo.REFERRAL_RECOMMENDER_POSITION_KEY,
+            }:
+                for idx, item in enumerate(snapshot):
+                    if item["key"] == "referral:recommender_employee":
+                        return idx
         trigger_answer = app["answers"].get("general:student", {}).get("answer")
         if trigger_answer is not None:
             if repo._is_no_answer(app["language"], trigger_answer) and prev_key in repo.STUDENT_EDUCATION_KEYS:
@@ -1112,12 +1173,20 @@ async def start_application(message: Message, vacancy_id: int, language: str) ->
     if message.from_user is None:
         return False
 
+    vacancy_info = await get_active_vacancy(vacancy_id, language)
+    dept_name = str(vacancy_info.get("department") or "") if vacancy_info else ""
+    vac_title = str(vacancy_info.get("title") or "") if vacancy_info else ""
+
     try:
         result = await repo.begin_application(
             message.from_user,
             vacancy_id,
             language,
-            _generic(language),
+            _generic(
+                language,
+                department=dept_name or None,
+                position=vac_title or None,
+            ),
         )
     except DatabaseError:
         await message.answer(translate(language, "app_unavailable"))
@@ -1146,11 +1215,14 @@ async def start_internship_application(
     if message.from_user is None:
         return False
 
+    vacancy_info = await get_active_vacancy(vacancy_id, language)
+    vac_title = str(vacancy_info.get("title") or "") if vacancy_info else ""
+
     try:
         result = await repo.begin_internship_application(
             message.from_user,
             vacancy_id,
-            internship_questionnaire(language),
+            internship_questionnaire(language, position=vac_title or None),
             language=language,
         )
     except DatabaseError:
@@ -1172,9 +1244,10 @@ async def start_internship_application(
 
 
 async def _talent_snapshot(app: dict) -> list[dict[str, object]]:
-    branches, departments, _ = await sync_to_async(build_talent_options)()
+    branches, departments, _ = await sync_to_async(build_talent_options)(app["language"])
     answers = app.get("answers", {})
     selected_department = answers.get("talent:department", {}).get("answer")
+    selected_position = answers.get("talent:position", {}).get("answer")
     positions = positions_for_department(
         str(selected_department) if selected_department else None
     )
@@ -1183,12 +1256,14 @@ async def _talent_snapshot(app: dict) -> list[dict[str, object]]:
         branches,
         departments,
         positions,
+        selected_department=str(selected_department) if selected_department else None,
+        selected_position=str(selected_position) if selected_position else None,
     )
     if app.get("step", 0) < len(snapshot):
         return snapshot
 
     department = selected_department
-    position = answers.get("talent:position", {}).get("answer")
+    position = selected_position
     dynamic_questions = await sync_to_async(load_dynamic_talent_questions)(
         app["language"],
         department=department,
@@ -1216,7 +1291,7 @@ async def start_talent_application(
     if vacancy is None:
         await message.answer(translate(language, "app_unavailable"))
         return False
-    branches, departments, positions = await sync_to_async(build_talent_options)()
+    branches, departments, positions = await sync_to_async(build_talent_options)(language)
     if not branches:
         await message.answer(translate(language, "talent_branch"))
         await message.answer(translate(language, "app_branches_unavailable"))
@@ -1264,16 +1339,16 @@ async def start_referral_application(
     except DatabaseError:
         vacancy = None
     if vacancy is None:
-        await message.answer(translate("uz", "app_unavailable"))
+        await message.answer(translate(language, "app_unavailable"))
         return False
     branches, positions = await sync_to_async(build_referral_options)()
     if not branches:
-        await message.answer(translate("uz", "app_referral_candidate_branch"))
-        await message.answer(translate("uz", "app_branches_unavailable"))
+        await message.answer(translate(language, "app_referral_candidate_branch"))
+        await message.answer(translate(language, "app_branches_unavailable"))
         return False
     if not positions:
-        await message.answer(translate("uz", "app_referral_recommended_position"))
-        await message.answer(translate("uz", "vacancies_not_available"))
+        await message.answer(translate(language, "app_referral_recommended_position"))
+        await message.answer(translate(language, "vacancies_not_available"))
         return False
     try:
         result = await repo.begin_referral_application(
@@ -1283,14 +1358,14 @@ async def start_referral_application(
             language,
         )
     except DatabaseError:
-        await message.answer(translate("uz", "app_unavailable"))
+        await message.answer(translate(language, "app_unavailable"))
         return False
     if result.get("error") == "vacancy":
-        await message.answer(translate("uz", "vacancy_no_longer_available"))
+        await message.answer(translate(language, "vacancy_no_longer_available"))
         return False
     app = await repo.get_application(result["id"], message.from_user.id)
     if app is None:
-        await message.answer(translate("uz", "app_unavailable"))
+        await message.answer(translate(language, "app_unavailable"))
         return False
     set_active_user(message.from_user.id)
     await _render(message, app["id"], message.from_user.id)
@@ -1325,32 +1400,7 @@ async def handle_application_message(message: Message) -> bool:
         set_user_in_main_menu(user_id)
         return False
 
-    if app.get("category_slug") == "internship":
-        sync_status = await repo.sync_internship_draft_questionnaire(
-            app["id"],
-            user_id,
-            internship_questionnaire(app["language"]),
-        )
-    elif app.get("category_slug") == "referral":
-        branches, positions = await sync_to_async(build_referral_options)()
-        sync_status = await repo.sync_referral_draft_questionnaire(
-            app["id"],
-            user_id,
-            referral_questionnaire(branches, positions, lang),
-        )
-    elif app.get("category_slug") == "reserve":
-        snapshot = await _talent_snapshot(app)
-        sync_status = await repo.sync_talent_draft_questionnaire(
-            app["id"],
-            user_id,
-            snapshot,
-        )
-    else:
-        sync_status = await repo.sync_draft_questionnaire(
-            app["id"],
-            user_id,
-            _generic(lang),
-        )
+    sync_status = await _sync_app_draft(app, user_id)
     if sync_status == "archived":
         await _handle_archived_draft(message, user_id, lang)
         return True
@@ -1414,11 +1464,6 @@ async def handle_application_message(message: Message) -> bool:
             and _talent_certificates_required(app)
         ):
             await _render(message, app["id"], user_id, "app_required")
-        elif (
-            item["type"] == "certificate_files"
-            and app.get("category_slug") == "internship"
-        ):
-            await _render(message, app["id"], user_id, "app_invalid_certificate_file")
         else:
             await repo.save_answer(app["id"], user_id, item, None, skipped=True)
             await _render(message, app["id"], user_id)
@@ -1682,32 +1727,7 @@ async def application_callback(callback: CallbackQuery):
         await callback.answer(translate(lang, "app_stale_question"), show_alert=True)
         return
 
-    if app.get("category_slug") == "internship":
-        sync_status = await repo.sync_internship_draft_questionnaire(
-            app["id"],
-            user_id,
-            internship_questionnaire(app["language"]),
-        )
-    elif app.get("category_slug") == "referral":
-        branches, positions = await sync_to_async(build_referral_options)()
-        sync_status = await repo.sync_referral_draft_questionnaire(
-            app["id"],
-            user_id,
-            referral_questionnaire(branches, positions, lang),
-        )
-    elif app.get("category_slug") == "reserve":
-        snapshot = await _talent_snapshot(app)
-        sync_status = await repo.sync_talent_draft_questionnaire(
-            app["id"],
-            user_id,
-            snapshot,
-        )
-    else:
-        sync_status = await repo.sync_draft_questionnaire(
-            app["id"],
-            user_id,
-            _generic(lang),
-        )
+    sync_status = await _sync_app_draft(app, user_id)
     if sync_status == "archived":
         await callback.answer()
         await _handle_archived_draft(callback.message, user_id, lang)
@@ -1982,32 +2002,7 @@ async def application_callback(callback: CallbackQuery):
 async def application_media(message: Message):
     app = await _current(message.from_user.id) if message.from_user else None
     if not app or app["step"] >= len(app["snapshot"]): return
-    if app.get("category_slug") == "internship":
-        sync_status = await repo.sync_internship_draft_questionnaire(
-            app["id"],
-            message.from_user.id,
-            internship_questionnaire(app["language"]),
-        )
-    elif app.get("category_slug") == "referral":
-        branches, positions = await sync_to_async(build_referral_options)()
-        sync_status = await repo.sync_referral_draft_questionnaire(
-            app["id"],
-            message.from_user.id,
-            referral_questionnaire(branches, positions, app["language"]),
-        )
-    elif app.get("category_slug") == "reserve":
-        snapshot = await _talent_snapshot(app)
-        sync_status = await repo.sync_talent_draft_questionnaire(
-            app["id"],
-            message.from_user.id,
-            snapshot,
-        )
-    else:
-        sync_status = await repo.sync_draft_questionnaire(
-            app["id"],
-            message.from_user.id,
-            _generic(app["language"]),
-        )
+    sync_status = await _sync_app_draft(app, message.from_user.id)
     if sync_status == "archived":
         await _handle_archived_draft(message, message.from_user.id, app["language"])
         return

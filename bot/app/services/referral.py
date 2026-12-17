@@ -20,37 +20,17 @@ def build_referral_options() -> tuple[list[str], list[str]]:
 
 
 def validate_referral_reason(text: str) -> str:
-    """Require 2–3 sentences without constraining natural Uzbek wording."""
-    normalized = text.strip()
-    if not normalized:
-        raise ValueError("app_referral_reason_required")
-    sentences = [
-        sentence.strip()
-        for sentence in re.split(r"[.!?]+|\n+", normalized)
-        if sentence.strip()
-    ]
-    if len(sentences) < 2 or len(sentences) > 3:
+    """Accept any clear non-empty referral explanation without strict sentence-count traps."""
+    normalized = " ".join(text.split()).strip()
+    if len(normalized) < 5:
         raise ValueError("app_referral_reason_required")
     return normalized
 
 
-def _referral_departments() -> list[str]:
-    from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
+def _referral_departments(language: str = "uz") -> list[str]:
+    from bot.app.services.talent import localized_departments
 
-    try:
-        from apps.organization.models import Department
-
-        departments = list(
-            Department.objects.filter(is_active=True)
-            .order_by("name")
-            .values_list("name", flat=True)
-            .distinct()
-        )
-        if departments:
-            return departments
-    except Exception:
-        pass
-    return list(DEFAULT_ORG_DEPARTMENTS)
+    return localized_departments(language)
 
 
 def referral_questionnaire(
@@ -62,7 +42,9 @@ def referral_questionnaire(
     """Return the independent Employee Referral snapshot."""
     if branches is None or positions is None:
         branches, positions = build_referral_options()
-    department_options = departments if departments is not None else _referral_departments()
+    department_options = (
+        departments if departments is not None else _referral_departments(language)
+    )
 
     yes_no_options = [
         translate(language, "app_yes"),

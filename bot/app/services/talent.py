@@ -238,13 +238,28 @@ def talent_questionnaire(
     branches: list[str] | None = None,
     departments: list[str] | None = None,
     positions: list[str] | None = None,
+    selected_department: str | None = None,
+    selected_position: str | None = None,
 ) -> list[dict[str, object]]:
-    """Build the predefined Talent Pool questionnaire independent of Regular Job Vacancies."""
+    """Build the smart role-aware Talent Pool questionnaire in the user's language."""
+    from bot.app.services.role_questions import (
+        detect_role_profile,
+        is_lightweight_profile,
+        role_specific_questions,
+    )
+
     branches = branches or []
-    departments = departments or []
+    departments = departments or localized_departments(language)
     positions = positions or []
+    profile = detect_role_profile(
+        department=selected_department,
+        position=selected_position,
+    )
+    lightweight = is_lightweight_profile(profile)
+
     joining = [translate(language, key) for key in JOINING_TIME_KEYS]
     language_levels = [
+        translate(language, "app_option_language_unknown"),
         translate(language, "app_option_language_beginner"),
         translate(language, "app_option_language_intermediate"),
         translate(language, "app_option_language_proficient"),
@@ -274,7 +289,7 @@ def talent_questionnaire(
         translate(language, key) for key in SOURCE_OPTION_KEYS
     ]
 
-    items = [
+    items: list[tuple[str, str, list[str], bool]] = [
         ("branch", "single_choice", branches, True),
         ("joining_time", "single_choice", joining, True),
         ("department", "single_choice", departments, bool(departments)),
@@ -284,28 +299,29 @@ def talent_questionnaire(
         ("address", "long_text", [], True),
         ("phone", "phone", [], True),
         ("telegram", "short_text", [], True),
-        ("additional_phone", "phone", [], True),
+        ("additional_phone", "phone", [], False),
         ("marital", "single_choice", marital_options, True),
         ("student", "yes_no", [], True),
         ("education_level", "single_choice", education_levels, True),
-        ("specialization", "short_text", [], True),
+        ("specialization", "short_text", [], not lightweight),
         ("uzbek", "single_choice", language_levels, True),
-        ("russian", "single_choice", language_levels, True),
-        ("english", "single_choice", language_levels, True),
-        ("computer", "single_choice", computer_levels, True),
-        ("ielts_certificate", "yes_no", [], True),
-        ("sat_gmat_certificate", "yes_no", [], True),
+        ("russian", "single_choice", language_levels, not lightweight),
+    ]
+    if not lightweight:
+        items.extend([
+            ("english", "single_choice", language_levels, True),
+            ("computer", "single_choice", computer_levels, True),
+            ("ielts_certificate", "yes_no", [], True),
+            ("sat_gmat_certificate", "yes_no", [], True),
+        ])
+    items.extend([
         ("certificate_files", "certificate_files", [], False),
         ("experience", "long_text", [], True),
         ("salary", "number", [], True),
-        ("car", "yes_no", [], True),
-        ("motivation", "long_text", [], True),
-        ("criminal", "yes_no", [], True),
+        ("motivation", "long_text", [], not lightweight),
         ("photo", "photo", [], True),
-        ("video", "video", [], True),
-        ("learned_about", "single_choice", source_options, True),
-        ("offer", "offer", [], True),
-    ]
+        ("video", "video", [], not lightweight),
+    ])
     text_keys = {
         "branch": "talent_branch",
         "joining_time": "talent_joining_time",
@@ -330,15 +346,13 @@ def talent_questionnaire(
         "experience": "talent_experience",
         "certificate_files": "talent_certificates",
         "salary": "talent_salary",
-        "car": "talent_car",
         "motivation": "talent_motivation",
-        "criminal": "talent_criminal",
         "photo": "talent_photo",
         "video": "app_question_video",
         "learned_about": "talent_learned_about",
         "offer": "talent_offer_prompt",
     }
-    return [
+    snapshot: list[dict[str, object]] = [
         {
             "key": f"talent:{key}",
             "section": "talent",
@@ -346,11 +360,47 @@ def talent_questionnaire(
             "type": question_type,
             "options": options,
             "required": required,
-            "position": position,
+            "position": idx,
             **({"request_contact": key == "phone"} if key in {"phone", "additional_phone"} else {}),
         }
-        for position, (key, question_type, options, required) in enumerate(items)
+        for idx, (key, question_type, options, required) in enumerate(items)
     ]
+    if selected_department or selected_position:
+        specific = role_specific_questions(
+            language,
+            department=selected_department,
+            position=selected_position,
+        )
+        # Insert role-specific questions right before photo & video
+        insert_at = max(0, len(snapshot) - 2)
+        for offset, q in enumerate(specific):
+            snapshot.insert(insert_at + offset, q)
+
+    snapshot.append(
+        {
+            "key": "talent:learned_about",
+            "section": "talent",
+            "text": translate(language, text_keys["learned_about"]),
+            "type": "single_choice",
+            "options": source_options,
+            "required": True,
+            "position": len(snapshot),
+        }
+    )
+    snapshot.append(
+        {
+            "key": "talent:offer",
+            "section": "talent",
+            "text": translate(language, text_keys["offer"]),
+            "type": "offer",
+            "options": [],
+            "required": True,
+            "position": len(snapshot),
+        }
+    )
+    for idx, q in enumerate(snapshot):
+        q["position"] = idx
+    return snapshot
 
 
 def validate_talent_motivation(text: str) -> str:
@@ -361,8 +411,8 @@ def validate_talent_motivation(text: str) -> str:
     return normalized
 
 
-def build_talent_options() -> tuple[list[str], list[str], list[str]]:
-    from apps.organization.models import Branch, Department
+def build_talent_options(language: str = "uz") -> tuple[list[str], list[str], list[str]]:
+    from apps.organization.models import Branch
     from bot.app.services.internship import INTERNSHIP_DIRECTIONS
 
     branches = list(
@@ -370,14 +420,7 @@ def build_talent_options() -> tuple[list[str], list[str], list[str]]:
         .order_by("name")
         .values_list("name", flat=True)
     )
-    departments = list(
-        Department.objects.filter(is_active=True)
-        .order_by("name")
-        .values_list("name", flat=True)
-        .distinct()
-    )
-    if not departments:
-        departments = list(DEFAULT_ORG_DEPARTMENTS)
+    departments = localized_departments(language)
     positions = list(INTERNSHIP_DIRECTIONS)
     return branches, departments, positions
 
@@ -390,12 +433,14 @@ def load_dynamic_talent_questions(
 ) -> list[dict[str, object]]:
     from apps.organization.models import Department
     from apps.vacancies.models import VacancyQuestion
+    from bot.app.services.role_questions import canonical_department_name
 
     matching_department_ids: set[int] = set()
-    if department:
+    canon_dept = canonical_department_name(department)
+    if canon_dept:
         matching_department_ids = set(
             Department.objects.filter(
-                name=department,
+                name=canon_dept,
                 is_active=True,
             ).values_list("id", flat=True)
         )
