@@ -10,6 +10,8 @@ import {
 import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { MobileBottomNav } from './components/MobileBottomNav'
+import { TargetLogo } from './components/TargetLogo'
+import { useLanguage } from './i18n'
 import { Dashboard } from './pages/Dashboard'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
@@ -105,13 +107,15 @@ function AppLayout({ user, onLogout }: AppLayoutProps) {
   }, [])
   const activeItem =
     moduleRouteByPath[location.pathname] ??
-    (location.pathname.startsWith('/candidates/')
-      ? "Nomzodlar bazasi"
-      : location.pathname.startsWith('/vacancies/')
-        ? 'Vakansiyalar'
-        : location.pathname.startsWith('/employees/')
-          ? 'Xodimlar'
-          : 'Bosh sahifa')
+    (location.pathname.startsWith('/applications/')
+      ? 'Arizalar'
+      : location.pathname.startsWith('/candidates/')
+        ? "Nomzodlar bazasi"
+        : location.pathname.startsWith('/vacancies/')
+          ? 'Vakansiyalar'
+          : location.pathname.startsWith('/employees/')
+            ? 'Xodimlar'
+            : 'Bosh sahifa')
 
   const navigateTo = (path: string) => {
     navigate(path)
@@ -165,6 +169,7 @@ function ProtectedLayout({
 }
 
 function App() {
+  const { language } = useLanguage()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
 
@@ -200,7 +205,18 @@ function App() {
   }
 
   if (authLoading) {
-    return <div className="auth-loading">Tizim tekshirilmoqda...</div>
+    return (
+      <div className="auth-loading">
+        <TargetLogo compact />
+        <span>
+          {language === 'ru'
+            ? 'Загрузка системы...'
+            : language === 'en'
+              ? 'Loading Target HR...'
+              : 'Tizim yuklanmoqda...'}
+        </span>
+      </div>
+    )
   }
 
   return (
@@ -291,15 +307,51 @@ function App() {
           path="/candidates"
           element={
             <ModulePage
-              title="Nomzodlar bazasi"
-              description="Ruxsat berilgan nomzod profillari."
+              title={
+                language === 'ru'
+                  ? 'База кандидатов'
+                  : language === 'en'
+                    ? 'Candidates Database'
+                    : 'Nomzodlar bazasi'
+              }
+              description={
+                language === 'ru'
+                  ? 'Профили кандидатов, подавших заявки через бота.'
+                  : language === 'en'
+                    ? 'Candidate profiles submitted through the bot.'
+                    : 'Ruxsat berilgan nomzod profillari.'
+              }
               endpoint="/api/candidates/"
               columns={[
                 { key: 'id', label: 'ID' },
-                { key: 'full_name', label: 'F.I.Sh.' },
+                {
+                  key: 'full_name',
+                  label:
+                    language === 'ru'
+                      ? 'Ф.И.О.'
+                      : language === 'en'
+                        ? 'Full Name'
+                        : 'F.I.Sh.',
+                },
                 { key: 'telegram_user_id', label: 'Telegram ID' },
-                { key: 'application_count', label: 'Arizalar' },
-                { key: 'updated_at', label: 'Yangilangan' },
+                {
+                  key: 'application_count',
+                  label:
+                    language === 'ru'
+                      ? 'Заявки'
+                      : language === 'en'
+                        ? 'Applications'
+                        : 'Arizalar',
+                },
+                {
+                  key: 'updated_at',
+                  label:
+                    language === 'ru'
+                      ? 'Обновлено'
+                      : language === 'en'
+                        ? 'Updated'
+                        : 'Yangilangan',
+                },
               ]}
             />
           }
@@ -327,12 +379,40 @@ function App() {
           element={
             user?.is_owner ? (
               <ModulePage
-                title="Sozlamalar"
-                description="Xavfsiz tizim sozlamalari."
+                title={
+                  language === 'ru'
+                    ? 'Настройки'
+                    : language === 'en'
+                      ? 'Settings'
+                      : 'Sozlamalar'
+                }
+                description={
+                  language === 'ru'
+                    ? 'Безопасные параметры системы.'
+                    : language === 'en'
+                      ? 'Secure system configuration.'
+                      : 'Xavfsiz tizim sozlamalari.'
+                }
                 endpoint="/api/settings/"
                 columns={[
-                  { key: 'key', label: 'Parametr' },
-                  { key: 'value', label: 'Qiymat' },
+                  {
+                    key: 'key',
+                    label:
+                      language === 'ru'
+                        ? 'Параметр'
+                        : language === 'en'
+                          ? 'Parameter'
+                          : 'Parametr',
+                  },
+                  {
+                    key: 'value',
+                    label:
+                      language === 'ru'
+                        ? 'Значение'
+                        : language === 'en'
+                          ? 'Value'
+                          : 'Qiymat',
+                  },
                 ]}
               />
             ) : (

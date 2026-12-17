@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DatabaseZap } from 'lucide-react'
 import { ApiError, getModuleRows } from '../api/client'
+import { useLanguage, type AppLanguage } from '../i18n'
 
 type Column = {
   key: string
@@ -14,9 +15,46 @@ type ModulePageProps = {
   columns: Column[]
 }
 
-function displayValue(value: unknown): string {
+const MODULE_COPY: Record<
+  AppLanguage,
+  {
+    loading: string
+    emptyTitle: string
+    emptySub: string
+    errorFallback: string
+    yes: string
+    no: string
+  }
+> = {
+  uz: {
+    loading: "Ma'lumotlar yuklanmoqda...",
+    emptyTitle: "Ma'lumotlar yo'q",
+    emptySub: "Backendda bu modul uchun yozuvlar hali yo'q.",
+    errorFallback: "Ma'lumotlarni yuklab bo'lmadi.",
+    yes: 'Ha',
+    no: 'Yo‘q',
+  },
+  ru: {
+    loading: 'Загрузка данных...',
+    emptyTitle: 'Нет данных',
+    emptySub: 'В системе пока нет записей для этого раздела.',
+    errorFallback: 'Не удалось загрузить данные.',
+    yes: 'Да',
+    no: 'Нет',
+  },
+  en: {
+    loading: 'Loading data...',
+    emptyTitle: 'No records yet',
+    emptySub: 'There are no records for this module yet.',
+    errorFallback: 'Failed to load data.',
+    yes: 'Yes',
+    no: 'No',
+  },
+}
+
+function displayValue(value: unknown, yes: string, no: string): string {
   if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'boolean') return value ? 'Ha' : 'Yo‘q'
+  if (typeof value === 'boolean') return value ? yes : no
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
@@ -27,6 +65,8 @@ export function ModulePage({
   endpoint,
   columns,
 }: ModulePageProps) {
+  const { language } = useLanguage()
+  const copy = MODULE_COPY[language]
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null)
   const [error, setError] = useState('')
 
@@ -37,15 +77,13 @@ export function ModulePage({
       .catch((reason) => {
         if (!active) return
         setError(
-          reason instanceof ApiError
-            ? reason.message
-            : 'Ma\'lumotlarni yuklab bo\'lmadi.',
+          reason instanceof ApiError ? reason.message : copy.errorFallback,
         )
       })
     return () => {
       active = false
     }
-  }, [endpoint])
+  }, [endpoint, copy.errorFallback])
 
   return (
     <section className="module-page">
@@ -55,14 +93,18 @@ export function ModulePage({
       </div>
       <div className="module-page__panel">
         {rows === null && !error && (
-          <div className="module-page__state">Ma'lumotlar yuklanmoqda...</div>
+          <div className="module-page__state">{copy.loading}</div>
         )}
-        {error && <div className="module-page__state module-page__state--error">{error}</div>}
+        {error && (
+          <div className="module-page__state module-page__state--error">
+            {error}
+          </div>
+        )}
         {rows !== null && rows.length === 0 && (
           <div className="module-page__state">
             <DatabaseZap size={30} />
-            <strong>Ma'lumotlar yo'q</strong>
-            <span>Backendda bu modul uchun yozuvlar hali yo'q.</span>
+            <strong>{copy.emptyTitle}</strong>
+            <span>{copy.emptySub}</span>
           </div>
         )}
         {rows !== null && rows.length > 0 && (
@@ -79,7 +121,9 @@ export function ModulePage({
                 {rows.map((row, index) => (
                   <tr key={String(row.id ?? index)}>
                     {columns.map((column) => (
-                      <td key={column.key}>{displayValue(row[column.key])}</td>
+                      <td key={column.key}>
+                        {displayValue(row[column.key], copy.yes, copy.no)}
+                      </td>
                     ))}
                   </tr>
                 ))}

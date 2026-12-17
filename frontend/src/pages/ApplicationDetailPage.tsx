@@ -5,8 +5,10 @@ import {
   ExternalLink,
   FileText,
   PencilLine,
+  Send,
+  Sparkles,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ApiError,
   changeApplicationStatus,
@@ -295,6 +297,7 @@ export function ApplicationDetailPage({
   const { id } = useParams()
   const applicationId = Number(id)
   const [application, setApplication] = useState<ApplicationDetail | null>(null)
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [statusDialogOpen, setStatusDialogOpen] = useState(false)
@@ -466,6 +469,25 @@ export function ApplicationDetailPage({
             </div>
             <div className="application-detail-page__heading-actions">
               <ApplicationStatusBadge status={application.hr_status} />
+              <button
+                type="button"
+                className="topbar__ai-btn"
+                onClick={() => navigate(`/ai-audit?application=${application.id}`)}
+              >
+                <Sparkles size={15} />
+                <span>AI Audit</span>
+              </button>
+              {application.applicant.username && (
+                <a
+                  className="btn-chip"
+                  href={`https://t.me/${application.applicant.username.replace(/^@/, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Send size={14} />
+                  <span>Telegram</span>
+                </a>
+              )}
               {canChangeStatus && (
                 <button
                   type="button"
