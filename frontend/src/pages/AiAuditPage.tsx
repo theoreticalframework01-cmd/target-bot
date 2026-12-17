@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   BarChart3,
   Bot,
+  Briefcase,
+  Building2,
   Check,
   Copy,
+  FileText,
+  Inbox,
   MessageSquareText,
+  RotateCcw,
   Send,
   Sparkles,
   UserCheck,
@@ -21,6 +26,106 @@ import {
 } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
 import { TargetLogo } from '../components/TargetLogo'
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return tokens.map((token, idx) => {
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return <strong key={idx}>{token.slice(2, -2)}</strong>
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return (
+        <code key={idx} className="ai-md__code">
+          {token.slice(1, -1)}
+        </code>
+      )
+    }
+    return token
+  })
+}
+
+function FormattedAiResponse({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const blocks: ReactNode[] = []
+  let listItems: string[] = []
+  let listOrdered = false
+
+  const flushList = (keyPrefix: string) => {
+    if (listItems.length === 0) return
+    const items = listItems.map((item, i) => (
+      <li key={`${keyPrefix}-${i}`}>{renderInlineMarkdown(item)}</li>
+    ))
+    blocks.push(
+      listOrdered ? (
+        <ol key={`ol-${keyPrefix}`} className="ai-md__list ai-md__list--ordered">
+          {items}
+        </ol>
+      ) : (
+        <ul key={`ul-${keyPrefix}`} className="ai-md__list">
+          {items}
+        </ul>
+      ),
+    )
+    listItems = []
+  }
+
+  lines.forEach((rawLine, index) => {
+    const line = rawLine.trim()
+    if (!line) {
+      flushList(`empty-${index}`)
+      return
+    }
+    if (/^[-*_]{3,}$/.test(line)) {
+      flushList(`hr-${index}`)
+      blocks.push(<hr key={`hr-${index}`} className="ai-md__hr" />)
+      return
+    }
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/)
+    if (headingMatch) {
+      flushList(`h-${index}`)
+      const level = headingMatch[1].length
+      const content = renderInlineMarkdown(headingMatch[2])
+      if (level <= 2) {
+        blocks.push(
+          <h3 key={`h-${index}`} className="ai-md__h2">
+            {content}
+          </h3>,
+        )
+      } else {
+        blocks.push(
+          <h4 key={`h-${index}`} className="ai-md__h3">
+            {content}
+          </h4>,
+        )
+      }
+      return
+    }
+    const ulMatch = line.match(/^[-*•]\s+(.+)$/)
+    if (ulMatch) {
+      if (listItems.length > 0 && listOrdered) flushList(`switch-${index}`)
+      listOrdered = false
+      listItems.push(ulMatch[1])
+      return
+    }
+    const olMatch = line.match(/^\d+[.)]\s+(.+)$/)
+    if (olMatch) {
+      if (listItems.length > 0 && !listOrdered) flushList(`switch-${index}`)
+      listOrdered = true
+      listItems.push(olMatch[1])
+      return
+    }
+
+    flushList(`p-${index}`)
+    blocks.push(
+      <p key={`p-${index}`} className="ai-md__p">
+        {renderInlineMarkdown(line)}
+      </p>,
+    )
+  })
+
+  flushList('end')
+  return <div className="ai-md">{blocks}</div>
+}
 
 const AI_COPY: Record<
   AppLanguage,
@@ -153,6 +258,7 @@ export function AiAuditPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const resultRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     void Promise.all([
@@ -190,6 +296,9 @@ export function AiAuditPage() {
       })
       setResult(response.result)
       setDemoMode(response.demo_mode)
+      window.setTimeout(() => {
+        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 60)
     } catch (reason) {
       setError(
         reason instanceof ApiError
@@ -263,7 +372,19 @@ export function AiAuditPage() {
           <div className="ai-hero-card__icon">
             <Sparkles size={26} />
           </div>
-          <div>
+          <div className="ai-hero-card__copy">
+            <div className="ai-hero-card__badges">
+              <span className="ai-hero-card__model">
+                {status?.model || 'gemini-3.5-flash-lite'}
+              </span>
+              <span
+                className={`ai-hero-card__live ${
+                  status?.configured ? 'ai-hero-card__live--on' : ''
+                }`}
+              >
+                {status?.configured ? copy.statusActive : copy.statusPending}
+              </span>
+            </div>
             <h1>{copy.title}</h1>
             <p>{copy.subtitle}</p>
           </div>
@@ -272,27 +393,49 @@ export function AiAuditPage() {
         {status && (
           <section className="ai-stats-grid">
             <div className="ai-stat-card">
-              <span>{copy.statApps}</span>
+              <div className="ai-stat-card__top">
+                <span>{copy.statApps}</span>
+                <span className="ai-stat-card__ico ai-stat-card__ico--indigo">
+                  <FileText size={15} />
+                </span>
+              </div>
               <strong>{status.stats.total_applications}</strong>
             </div>
             <div className="ai-stat-card">
-              <span>{copy.statNew}</span>
+              <div className="ai-stat-card__top">
+                <span>{copy.statNew}</span>
+                <span className="ai-stat-card__ico ai-stat-card__ico--red">
+                  <Inbox size={15} />
+                </span>
+              </div>
               <strong>{status.stats.new_applications}</strong>
             </div>
             <div className="ai-stat-card">
-              <span>{copy.statVacancies}</span>
+              <div className="ai-stat-card__top">
+                <span>{copy.statVacancies}</span>
+                <span className="ai-stat-card__ico ai-stat-card__ico--emerald">
+                  <Briefcase size={15} />
+                </span>
+              </div>
               <strong>{status.stats.active_vacancies}</strong>
             </div>
             <div className="ai-stat-card">
-              <span>{copy.statBranches}</span>
+              <div className="ai-stat-card__top">
+                <span>{copy.statBranches}</span>
+                <span className="ai-stat-card__ico ai-stat-card__ico--amber">
+                  <Building2 size={15} />
+                </span>
+              </div>
               <strong>{status.stats.active_branches}</strong>
             </div>
           </section>
         )}
 
-        <div className="ai-tabs">
+        <div className="ai-tabs" role="tablist">
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'overview'}
             className={`ai-tab ${tab === 'overview' ? 'ai-tab--active' : ''}`}
             onClick={() => setTab('overview')}
           >
@@ -301,6 +444,8 @@ export function AiAuditPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'application'}
             className={`ai-tab ${tab === 'application' ? 'ai-tab--active' : ''}`}
             onClick={() => setTab('application')}
           >
@@ -309,6 +454,8 @@ export function AiAuditPage() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'chat'}
             className={`ai-tab ${tab === 'chat' ? 'ai-tab--active' : ''}`}
             onClick={() => setTab('chat')}
           >
@@ -402,27 +549,49 @@ export function AiAuditPage() {
 
           {error && <div className="dashboard__error">{error}</div>}
 
-          {result && (
-            <div className="ai-result-box">
+          {loading && (
+            <div className="ai-loading-card" aria-live="polite">
+              <div className="ai-loading-card__head">
+                <Sparkles size={16} className="ai-spin" />
+                <span>{copy.running}</span>
+              </div>
+              <div className="ai-skeleton-line ai-skeleton-line--lg" />
+              <div className="ai-skeleton-line" />
+              <div className="ai-skeleton-line ai-skeleton-line--sm" />
+            </div>
+          )}
+
+          {result && !loading && (
+            <div className="ai-result-box" ref={resultRef}>
               <div className="ai-result-box__head">
                 <span className="ai-result-box__badge">
-                  <Bot size={15} />
+                  <Bot size={16} />
                   <span>
                     {demoMode
                       ? 'Target AI Audit (Setup Ready)'
-                      : status?.provider || 'Gemini AI'}
+                      : `${status?.provider || 'Gemini AI'} • ${status?.model || 'gemini-3.5-flash-lite'}`}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="btn-chip"
-                  onClick={() => void handleCopy()}
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copied ? copy.copied : copy.copy}</span>
-                </button>
+                <div className="ai-result-box__actions">
+                  <button
+                    type="button"
+                    className="btn-chip"
+                    onClick={() => void handleCopy()}
+                  >
+                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copied ? copy.copied : copy.copy}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-chip"
+                    onClick={() => setResult('')}
+                    aria-label="Clear"
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+                </div>
               </div>
-              <pre className="ai-result-box__text">{result}</pre>
+              <FormattedAiResponse text={result} />
             </div>
           )}
         </section>
