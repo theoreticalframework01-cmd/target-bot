@@ -955,6 +955,8 @@ button:disabled {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding: 24px 28px 34px;
 }
 
@@ -2455,13 +2457,13 @@ button:disabled {
     gap: 6px;
   }
 
-  .topbar__ai-btn {
+  .topbar .topbar__ai-btn {
     height: 34px;
     padding: 0 9px;
     font-size: 11px;
   }
 
-  .topbar__ai-btn span {
+  .topbar .topbar__ai-btn span {
     display: none;
   }
 
