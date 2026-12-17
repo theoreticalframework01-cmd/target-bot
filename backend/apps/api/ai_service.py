@@ -13,7 +13,12 @@ import urllib.request
 from typing import Any
 
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-2.5-flash",
+)
 
 LANG_INSTRUCTIONS = {
     "uz": "Javobni faqat toza, professional O'zbek tilida (lotin alifbosida) yoz.",
@@ -24,7 +29,11 @@ LANG_INSTRUCTIONS = {
 
 def get_ai_config() -> dict[str, Any]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    model = os.environ.get("AI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    model = (
+        os.environ.get("GEMINI_MODEL", "").strip()
+        or os.environ.get("AI_MODEL", "").strip()
+        or DEFAULT_GEMINI_MODEL
+    )
     return {
         "configured": bool(api_key),
         "provider": "Google Gemini AI",
@@ -33,20 +42,31 @@ def get_ai_config() -> dict[str, Any]:
     }
 
 
+def _request_gemini(api_key: str, model: str, payload_bytes: bytes) -> dict[str, Any]:
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={api_key}"
+    )
+    req = urllib.request.Request(
+        url,
+        data=payload_bytes,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=35) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def call_gemini(system_prompt: str, user_prompt: str, language: str = "uz") -> str:
     cfg = get_ai_config()
     api_key = cfg["api_key"]
-    model = cfg["model"]
+    primary_model = cfg["model"]
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY_MISSING")
 
     lang_rule = LANG_INSTRUCTIONS.get(language, LANG_INSTRUCTIONS["uz"])
     full_system = f"{system_prompt}\n\n{lang_rule}"
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
-    )
     payload = {
         "system_instruction": {"parts": [{"text": full_system}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -56,20 +76,29 @@ def call_gemini(system_prompt: str, user_prompt: str, language: str = "uz") -> s
         },
     }
     data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=35) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="ignore")
-        raise RuntimeError(f"Gemini API HTTP {exc.code}: {err_body[:300]}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise RuntimeError(f"Gemini API ulanish xatosi: {exc}") from exc
+
+    models_to_try: list[str] = [primary_model]
+    for fallback in FALLBACK_GEMINI_MODELS:
+        if fallback not in models_to_try:
+            models_to_try.append(fallback)
+
+    body: dict[str, Any] | None = None
+    last_error = ""
+    for candidate_model in models_to_try:
+        try:
+            body = _request_gemini(api_key, candidate_model, data)
+            break
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            last_error = f"Gemini API HTTP {exc.code}: {err_body[:300]}"
+            if exc.code == 404:
+                continue
+            raise RuntimeError(last_error) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise RuntimeError(f"Gemini API ulanish xatosi: {exc}") from exc
+
+    if body is None:
+        raise RuntimeError(last_error or "Gemini AI modeli topilmadi.")
 
     candidates = body.get("candidates") or []
     if not candidates:
