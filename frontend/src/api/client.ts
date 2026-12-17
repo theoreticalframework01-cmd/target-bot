@@ -780,3 +780,39 @@ export async function sendAnnouncement(input: {
     body: form,
   })
 }
+
+export type AiStatusResponse = {
+  configured: boolean
+  provider: string
+  model: string
+  stats: {
+    total_applications: number
+    new_applications: number
+    active_vacancies: number
+    active_branches: number
+  }
+}
+
+export type AiAuditResponse = {
+  demo_mode: boolean
+  configured: boolean
+  mode: string
+  model?: string
+  result: string
+}
+
+export async function getAiStatus(): Promise<AiStatusResponse> {
+  return apiFetch<AiStatusResponse>('/api/ai/status/')
+}
+
+export async function runAiAudit(input: {
+  mode: 'overview' | 'application' | 'chat'
+  application_id?: number
+  prompt?: string
+  language?: string
+}): Promise<AiAuditResponse> {
+  return apiFetch<AiAuditResponse>('/api/ai/audit/', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}

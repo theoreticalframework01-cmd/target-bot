@@ -121,6 +121,55 @@ DEPARTMENT_POSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+DEPARTMENT_LABELS: dict[str, dict[str, str]] = {
+    "O'quv ishlari bo'limi": {
+        "uz": "O'quv ishlari bo'limi",
+        "ru": "Учебный отдел",
+        "en": "Academic Department",
+    },
+    "Ma'naviy ishlar bo'limi": {
+        "uz": "Ma'naviy ishlar bo'limi",
+        "ru": "Воспитательный отдел",
+        "en": "Student Affairs & Counseling",
+    },
+    "Xo'jalik ishlari bo'limi": {
+        "uz": "Xo'jalik ishlari bo'limi",
+        "ru": "Хозяйственный и IT отдел",
+        "en": "Operations & IT Department",
+    },
+    "Moliyaviy ishlar bo'limi": {
+        "uz": "Moliyaviy ishlar bo'limi",
+        "ru": "Финансовый отдел",
+        "en": "Finance Department",
+    },
+    "Sotuv bo'limi": {
+        "uz": "Sotuv bo'limi",
+        "ru": "Отдел продаж и HR",
+        "en": "Sales & HR Department",
+    },
+    "Oshxona bo'limi": {
+        "uz": "Oshxona bo'limi",
+        "ru": "Отдел питания (Кухня)",
+        "en": "Kitchen & Catering Department",
+    },
+    "Tibbiyot bo'limi": {
+        "uz": "Tibbiyot bo'limi",
+        "ru": "Медицинский отдел",
+        "en": "Medical Department",
+    },
+    "Rahbariyat (Direktor)": {
+        "uz": "Rahbariyat (Direktor)",
+        "ru": "Руководство (Директор)",
+        "en": "School Leadership",
+    },
+}
+
+
+def localized_departments(language: str = "uz") -> list[str]:
+    lang = language if language in {"uz", "ru", "en"} else "uz"
+    return [DEPARTMENT_LABELS[d][lang] for d in DEFAULT_ORG_DEPARTMENTS]
+
+
 def _normalize_dept_key(name: str) -> str:
     return (
         name.strip()
@@ -132,11 +181,12 @@ def _normalize_dept_key(name: str) -> str:
 
 
 def positions_for_department(department: str | None) -> list[str]:
-    """Return positions belonging to the selected department, or all positions if unknown."""
+    """Return positions belonging to the selected department (UZ/RU/EN), or all positions if unknown."""
     if department:
         target = _normalize_dept_key(department)
         for dept_name, roles in DEPARTMENT_POSITIONS.items():
-            if _normalize_dept_key(dept_name) == target:
+            aliases = [dept_name, *DEPARTMENT_LABELS.get(dept_name, {}).values()]
+            if any(_normalize_dept_key(alias) == target for alias in aliases):
                 return list(roles)
     all_roles: list[str] = []
     seen: set[str] = set()

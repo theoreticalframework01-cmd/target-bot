@@ -12,6 +12,8 @@ from .views import (
     InAppNotificationListView,
     InAppNotificationReadAllView,
     InAppNotificationReadView,
+    AiAuditView,
+    AiStatusView,
     AnnouncementSendView,
     AnnouncementViewSet,
     AuditListView,
@@ -81,6 +83,8 @@ urlpatterns = [
     path("in-app-notifications/<int:pk>/read/", InAppNotificationReadView.as_view(), name="api-in-app-notification-read"),
     path("in-app-notifications/read-all/", InAppNotificationReadAllView.as_view(), name="api-in-app-notifications-read-all"),
     path("announcements/send/", AnnouncementSendView.as_view(), name="api-announcements-send"),
+    path("ai/status/", AiStatusView.as_view(), name="api-ai-status"),
+    path("ai/audit/", AiAuditView.as_view(), name="api-ai-audit"),
     path("audit/", AuditListView.as_view(), name="api-audit"),
     path("settings/", SettingsView.as_view(), name="api-settings"),
 ] + router.urls

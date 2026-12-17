@@ -16,6 +16,7 @@ import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
 import { BranchesPage } from './pages/BranchesPage'
 import { VacanciesPage } from './pages/VacanciesPage'
 import { AnnouncementsPage } from './pages/AnnouncementsPage'
+import { AiAuditPage } from './pages/AiAuditPage'
 import { CandidateDetailPage } from './pages/CandidateDetailPage'
 import { VacancyDetailPage } from './pages/VacancyDetailPage'
 import { Login } from './pages/Login'
@@ -40,6 +41,7 @@ export type NavigationItem =
   | 'Vakansiyalar'
   | "Nomzodlar bazasi"
   | "E'lonlar"
+  | 'AI Audit'
   | 'Xodimlar'
   | 'Ruxsatlar'
   | 'Sozlamalar'
@@ -51,6 +53,7 @@ const moduleRouteByPath: Record<string, NavigationItem> = {
   '/vacancies': 'Vakansiyalar',
   '/candidates': "Nomzodlar bazasi",
   '/announcements': "E'lonlar",
+  '/ai-audit': 'AI Audit',
   '/employees': 'Xodimlar',
   '/permissions': 'Ruxsatlar',
   '/settings': 'Sozlamalar',
@@ -211,6 +214,11 @@ function App() {
             <Login onLogin={refreshUser} />
           )
         }
+      />
+
+      <Route
+        path="/ai-audit"
+        element={user ? <AiAuditPage /> : <Navigate to="/login" replace />}
       />
 
       <Route element={<ProtectedLayout user={user} onLogout={handleLogout} />}>

@@ -5,6 +5,7 @@ import {
   Home,
   Megaphone,
   Settings,
+  Sparkles,
   Users,
   UserRoundSearch,
   X,
@@ -38,6 +39,7 @@ const navigation: Array<{
   { label: 'Vakansiyalar', tKey: 'nav_vacancies', path: '/vacancies', icon: BriefcaseBusiness },
   { label: "Nomzodlar bazasi", tKey: 'nav_candidates', path: '/candidates', icon: UserRoundSearch },
   { label: "E'lonlar", tKey: 'nav_announcements', path: '/announcements', icon: Megaphone },
+  { label: 'AI Audit', tKey: 'nav_ai_audit', path: '/ai-audit', icon: Sparkles },
   { label: 'Xodimlar', tKey: 'nav_employees', path: '/employees', icon: Users, ownerOnly: true },
   { label: 'Sozlamalar', tKey: 'nav_settings', path: '/settings', icon: Settings, ownerOnly: true },
 ]

@@ -45,6 +45,7 @@ from apps.audit.models import AuditLog
 from apps.accounts.owner import is_platform_owner
 from apps.organization.models import Branch, Department
 from apps.vacancies.models import Vacancy, VacancyCategory, VacancyQuestion
+from .ai_service import call_gemini, get_ai_config
 from .permissions import (
     CanChangeApplications,
     CanViewApplications,
@@ -1058,4 +1059,189 @@ class VacancyCategoryViewSet(viewsets.ModelViewSet):
             slug = f"{base_slug}-{suffix}"
             suffix += 1
         serializer.save(slug=slug)
+
+
+class AiStatusView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        cfg = get_ai_config()
+        apps_qs = _application_queryset(request).filter(
+            status=Application.Status.SUBMITTED
+        )
+        return Response(
+            {
+                "configured": cfg["configured"],
+                "provider": cfg["provider"],
+                "model": cfg["model"],
+                "stats": {
+                    "total_applications": apps_qs.count(),
+                    "new_applications": apps_qs.filter(
+                        hr_status=Application.HRStatus.NEW
+                    ).count(),
+                    "active_vacancies": Vacancy.objects.filter(
+                        is_active=True,
+                        deleted_at__isnull=True,
+                    )
+                    .exclude(category__slug__in=("internship", "reserve", "referral"))
+                    .count(),
+                    "active_branches": Branch.objects.filter(is_active=True).count(),
+                },
+            }
+        )
+
+
+class AiAuditView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        mode = str(request.data.get("mode") or "overview").strip().lower()
+        language = str(request.data.get("language") or "uz").strip().lower()
+        if language not in {"uz", "ru", "en"}:
+            language = "uz"
+        user_prompt = str(request.data.get("prompt") or "").strip()
+        application_id = request.data.get("application_id")
+
+        cfg = get_ai_config()
+        apps_qs = _application_queryset(request).filter(
+            status=Application.Status.SUBMITTED
+        )
+        total_apps = apps_qs.count()
+        new_apps = apps_qs.filter(hr_status=Application.HRStatus.NEW).count()
+        active_branches = list(
+            Branch.objects.filter(is_active=True).values_list("name", flat=True)
+        )
+        active_vacancies = list(
+            Vacancy.objects.filter(is_active=True, deleted_at__isnull=True)
+            .exclude(category__slug__in=("internship", "reserve", "referral"))
+            .values_list("title", flat=True)[:25]
+        )
+
+        if not cfg["configured"]:
+            setup_messages = {
+                "uz": (
+                    "🤖 **AI Audit tizimi 100% tayyor!**\n\n"
+                    "Hozircha serverda `GEMINI_API_KEY` ulanmagan. "
+                    "Railway → `target-bot` → **Variables** bo'limiga `GEMINI_API_KEY` kalitingizni qo'shishingiz bilan "
+                    "barcha AI tahlillar (Umumiy HR Audit, Nomzod ballash va AI Yordamchi) avtomatik ishga tushadi.\n\n"
+                    f"📊 **Joriy jonli ko'rsatkichlar:**\n"
+                    f"- Jami yuborilgan arizalar: **{total_apps} ta** (Yangi: **{new_apps} ta**)\n"
+                    f"- Faol filiallar: **{', '.join(active_branches) or '—'}**\n"
+                    f"- Faol vakansiyalar: **{', '.join(active_vacancies) or '—'}**"
+                ),
+                "ru": (
+                    "🤖 **Система AI-аудита на 100% готова!**\n\n"
+                    "Сейчас на сервере ещё не добавлен `GEMINI_API_KEY`. "
+                    "Как только вы добавите `GEMINI_API_KEY` в Railway → `target-bot` → **Variables**, "
+                    "все функции ИИ (общий HR-аудит, оценка кандидатов и AI-помощник) заработают автоматически.\n\n"
+                    f"📊 **Текущие данные:**\n"
+                    f"- Всего заявок: **{total_apps}** (Новых: **{new_apps}**)\n"
+                    f"- Активные филиалы: **{', '.join(active_branches) or '—'}**\n"
+                    f"- Активные вакансии: **{', '.join(active_vacancies) or '—'}**"
+                ),
+                "en": (
+                    "🤖 **AI Audit engine is 100% ready!**\n\n"
+                    "`GEMINI_API_KEY` is not set on the server yet. "
+                    "As soon as you add `GEMINI_API_KEY` in Railway → `target-bot` → **Variables**, "
+                    "all AI capabilities (HR Audit, Candidate Scoring, and AI Assistant) will activate automatically.\n\n"
+                    f"📊 **Current live stats:**\n"
+                    f"- Total submitted applications: **{total_apps}** (New: **{new_apps}**)\n"
+                    f"- Active branches: **{', '.join(active_branches) or '—'}**\n"
+                    f"- Active vacancies: **{', '.join(active_vacancies) or '—'}**"
+                ),
+            }
+            return Response(
+                {
+                    "demo_mode": True,
+                    "configured": False,
+                    "mode": mode,
+                    "result": setup_messages[language],
+                }
+            )
+
+        system_prompt = (
+            "You are the senior AI HR Auditor for Target International School. "
+            "Provide concise, structured, actionable HR insights using bullet points and clear headings."
+        )
+
+        if mode == "application":
+            if not application_id:
+                return Response(
+                    {"detail": "Tahlil qilish uchun ariza tanlang."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            app_obj = get_object_or_404(
+                apps_qs.select_related("applicant", "vacancy", "vacancy__branch")
+                .prefetch_related("answers"),
+                pk=int(application_id),
+            )
+            answers_text = "\n".join(
+                f"- {ans.question_text}: {ans.answer_data}"
+                for ans in app_obj.answers.all().order_by("position", "id")
+            )
+            prompt = (
+                f"Perform a full HR Audit for Candidate Application #{app_obj.pk}.\n"
+                f"Vacancy: {app_obj.vacancy.title}\n"
+                f"Branch: {app_obj.vacancy.branch.name if app_obj.vacancy.branch else 'All'}\n"
+                f"Current HR Status: {app_obj.hr_status}\n"
+                f"Applicant answers:\n{answers_text or 'No answers recorded'}\n\n"
+                "Return:\n"
+                "1. Overall Fit Score (0-100)\n"
+                "2. Key Strengths (3 bullets)\n"
+                "3. Potential Risks / Missing Info (2-3 bullets)\n"
+                "4. Hiring Recommendation (Hire / Interview / Reject) with reason\n"
+                "5. 4 tailored interview questions for this candidate."
+            )
+        elif mode == "chat":
+            if not user_prompt:
+                return Response(
+                    {"detail": "Savol yoki topshiriq yozing."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            prompt = (
+                f"Live Target HR Context: {total_apps} applications ({new_apps} new), "
+                f"branches: {', '.join(active_branches)}, "
+                f"vacancies: {', '.join(active_vacancies)}.\n\n"
+                f"HR Admin request: {user_prompt}"
+            )
+        else:
+            recent = list(
+                apps_qs.select_related("applicant", "vacancy", "vacancy__branch")
+                .order_by("-submitted_at")[:15]
+            )
+            recent_lines = "\n".join(
+                f"- #{a.pk}: {a.applicant.first_name} {a.applicant.last_name} | "
+                f"{a.vacancy.title} | {a.vacancy.branch.name if a.vacancy.branch else 'All'} | status={a.hr_status}"
+                for a in recent
+            )
+            prompt = (
+                f"Perform an executive HR Recruitment Audit for Target International School.\n"
+                f"Total submitted applications: {total_apps} (New/Unreviewed: {new_apps})\n"
+                f"Active branches: {', '.join(active_branches)}\n"
+                f"Active vacancies: {', '.join(active_vacancies)}\n"
+                f"Recent applications:\n{recent_lines or 'None yet'}\n\n"
+                "Provide:\n"
+                "1. Executive Summary & Recruitment Health Score (0-100)\n"
+                "2. Bottlenecks & Immediate Action Items\n"
+                "3. Top Priorities for HR team this week\n"
+                "4. Recommendations to attract stronger teaching & staff candidates."
+            )
+
+        try:
+            result_text = call_gemini(system_prompt, prompt, language=language)
+        except RuntimeError as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {
+                "demo_mode": False,
+                "configured": True,
+                "mode": mode,
+                "model": cfg["model"],
+                "result": result_text,
+            }
+        )
 

@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Sparkles,
   UserRound,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -178,6 +179,15 @@ export function Topbar({
       <GlobalSearch />
 
       <div className="topbar__actions">
+        <button
+          type="button"
+          className="topbar__ai-btn"
+          onClick={() => navigate('/ai-audit')}
+        >
+          <Sparkles size={15} />
+          <span>AI Audit</span>
+        </button>
+
         <div className="topbar__lang-switch" role="group" aria-label="Tilni tanlang">
           {(['uz', 'ru', 'en'] as AppLanguage[]).map((code) => (
             <button

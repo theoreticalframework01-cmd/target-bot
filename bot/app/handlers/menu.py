@@ -192,11 +192,11 @@ async def show_internship_departments(
     language: str | None = None,
 ) -> None:
     """Open department selector for the selected internship branch."""
-    from bot.app.services.talent import DEFAULT_ORG_DEPARTMENTS
+    from bot.app.services.talent import localized_departments
 
     user_id = message.from_user.id
     language = language or get_user_language(user_id)
-    departments = list(DEFAULT_ORG_DEPARTMENTS)
+    departments = localized_departments(language)
     items = [{"title": dept, "button": dept} for dept in departments]
     user_vacancy_states[user_id] = {
         "stage": "internship_departments",
