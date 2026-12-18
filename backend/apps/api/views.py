@@ -53,7 +53,7 @@ from apps.audit.models import AuditLog
 from apps.accounts.owner import is_platform_owner
 from apps.organization.models import Branch, Department
 from apps.vacancies.models import Vacancy, VacancyCategory, VacancyQuestion
-from .ai_service import call_gemini, get_ai_config
+from .ai_service import call_gemini, clean_ai_plain_text, get_ai_config
 from .runtime_settings import get_runtime_settings, save_runtime_settings
 from .permissions import (
     CanChangeApplications,
@@ -1623,14 +1623,15 @@ class AiAuditView(APIView):
             "vacancies, branches, dates, and exact answers from the database.\n"
             "2. NEVER invent fake candidates, fake numbers, or fake applications. If the database currently has 0 applications "
             "or a requested record is not present, state that clearly and honestly.\n"
-            "3. Be conversational, sharp, structured, and executive-ready: use clean headings, bullet points, scores (0-100) "
-            "when evaluating candidates, and concise actionable recommendations.\n"
-            "4. Remember the ongoing conversation history so follow-up questions ('2-nomzod haqida batafsil', 'unga taklif xati yoz') "
-            "work naturally like ChatGPT.\n"
-            "5. TELEGRAM SEND PERMISSION: You ARE authorized to prepare and send personalized invitation letters, interview invites, "
+            "3. FORMATTING: NEVER use asterisks (* or **), hashes (#), backticks (`), pipe bars (|), or Markdown syntax! "
+            "Write crystal-clear, clean plain text using numbered points (1., 2.) or clean bullets (•) and clear line breaks.\n"
+            "4. Be sharp, accurate, and executive-ready: include exact scores (0-100) when evaluating candidates and concise actionable recommendations.\n"
+            "5. Remember the ongoing conversation history so follow-up questions ('2-nomzod haqida batafsil', 'unga taklif xati yoz') "
+            "work naturally.\n"
+            "6. TELEGRAM SEND PERMISSION: You ARE authorized to prepare and send personalized invitation letters, interview invites, "
             "job offers, or follow-up messages to candidates via their Telegram_ID! Whenever the admin asks you to write OR send "
             "an invitation letter / message to a candidate who has a numeric Telegram_ID in the database, craft a warm, polite, "
-            "executive-grade message (including Target International School name, candidate's real name, vacancy title, branch & address) "
+            "executive-grade plain-text message (NO asterisks *, NO markdown symbols — include Target International School name, candidate's real name, vacancy title, branch & address) "
             "AND append this exact JSON block at the very end of your reply:\n"
             "<<<SEND_TELEGRAM>>>{\"telegram_user_id\": 123456789, \"candidate_name\": \"Candidate Name\", \"application_id\": 22, \"message\": \"Full ready-to-send Telegram message text\"}<<<END_SEND_TELEGRAM>>>\n"
             "Use the candidate's REAL numeric Telegram_ID from the database. Never use fake IDs.\n\n"
@@ -1692,7 +1693,7 @@ class AiAuditView(APIView):
             try:
                 parsed = json.loads(raw_json)
                 tg_id = int(parsed.get("telegram_user_id") or 0)
-                msg_text = str(parsed.get("message") or "").strip()
+                msg_text = clean_ai_plain_text(str(parsed.get("message") or "").strip())
                 if tg_id > 0 and msg_text:
                     suggested_send = {
                         "telegram_user_id": tg_id,
@@ -1702,6 +1703,8 @@ class AiAuditView(APIView):
                     }
             except (ValueError, TypeError, json.JSONDecodeError):
                 suggested_send = None
+
+        result_text = clean_ai_plain_text(result_text)
 
         if suggested_send is None and mode == "invite" and focus_app_id:
             app_obj = (
@@ -1754,7 +1757,7 @@ class AiSendTelegramView(APIView):
             )
 
         raw_tg_id = str(request.data.get("telegram_user_id") or "").strip()
-        message_text = str(request.data.get("message") or "").strip()
+        message_text = clean_ai_plain_text(str(request.data.get("message") or "").strip())
         application_id = request.data.get("application_id")
         candidate_name = str(request.data.get("candidate_name") or "").strip()
 

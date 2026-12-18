@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -23,10 +24,51 @@ FALLBACK_GEMINI_MODELS = (
 )
 
 LANG_INSTRUCTIONS = {
-    "uz": "Javobni faqat toza, professional O'zbek tilida (lotin alifbosida) yoz.",
-    "ru": "Отвечай только на чистом, профессиональном русском языке.",
-    "en": "Respond only in clear, professional English.",
+    "uz": (
+        "Javobni faqat toza, aniq va ravon O'zbek tilida (lotin alifbosida) yoz. "
+        "MUHIM: Matnda hech qachon yulduzcha (* yoki **), panjara (#), teskari tirnoq (`), "
+        "vertikal chiziq (|) yoki boshqa Markdown belgilarini ISHLATMA! Faqat toza matn yoz."
+    ),
+    "ru": (
+        "Отвечай только на чистом, точном и профессиональном русском языке. "
+        "ВАЖНО: Никогда не используй звёздочки (* или **), решётки (#), обратные кавычки (`), "
+        "вертикальные черты (|) или другие символы Markdown! Пиши только чистым текстом."
+    ),
+    "en": (
+        "Respond only in clear, accurate, professional English. "
+        "IMPORTANT: Never use asterisks (* or **), hashes (#), backticks (`), "
+        "pipe bars (|), or any Markdown formatting symbols! Write clean plain text only."
+    ),
 }
+
+
+def clean_ai_plain_text(text: str) -> str:
+    """Strip Markdown symbols (*, **, #, `, |, __) while keeping clean readable structure."""
+    if not text:
+        return ""
+    cleaned = text.replace("\r\n", "\n")
+    # Unwrap fenced code blocks if any
+    cleaned = re.sub(r"```[a-zA-Z0-9_-]*\n?", "", cleaned)
+    # Convert markdown headings (### Title) into clean lines
+    cleaned = re.sub(r"(?m)^\s*#{1,6}\s*", "", cleaned)
+    # Convert markdown bullet lines (* item / - item) into clean bullet "• item"
+    cleaned = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", cleaned)
+    # Remove bold/italic/code wrappers
+    cleaned = re.sub(r"\*{1,3}([^*\n]+)\*{1,3}", r"\1", cleaned)
+    cleaned = re.sub(r"_{2,3}([^_\n]+)_{2,3}", r"\1", cleaned)
+    cleaned = re.sub(r"`+([^`\n]+)`+", r"\1", cleaned)
+    # Remove any remaining stray asterisks, backticks, or markdown horizontal rules
+    cleaned = cleaned.replace("*", "").replace("`", "").replace("~", "")
+    cleaned = re.sub(r"(?m)^\s*[-_]{3,}\s*$", "", cleaned)
+    # Replace pipe separators (" | ") with clean comma/dash spacing
+    cleaned = re.sub(r"\s*\|\s*", " — ", cleaned)
+    # Remove stray standalone # (keep #123 application IDs intact!)
+    cleaned = re.sub(r"#(?!\d)", "", cleaned)
+    # Collapse 3+ newlines into 2
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    # Trim trailing spaces per line
+    cleaned = "\n".join(line.rstrip() for line in cleaned.split("\n")).strip()
+    return cleaned
 
 
 def get_ai_config() -> dict[str, Any]:

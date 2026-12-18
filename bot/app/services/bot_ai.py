@@ -9,7 +9,7 @@ from asgiref.sync import sync_to_async
 
 import bot.app.services.django_setup  # noqa: F401
 
-from apps.api.ai_service import call_gemini
+from apps.api.ai_service import call_gemini, clean_ai_plain_text
 from apps.organization.models import Branch
 from apps.vacancies.models import Vacancy
 
@@ -33,42 +33,58 @@ def _build_public_school_context() -> str:
     )
 
     lines: list[str] = [
-        "=== TARGET INTERNATIONAL SCHOOL HAQIDA ===",
+        "TARGET INTERNATIONAL SCHOOL HAQIDA:",
         "Target International School — O'zbekistondagi zamonaviy xalqaro maktablar tarmog'i.",
         "Asoschi: Behzod Jalilov.",
-        "Asosiy yo'nalishlar: IT, tadbirkorlik, tillar (ingliz, rus, xitoy, arab), aniq va tabiiy fanlar, shaxsiy rivojlanish.",
+        "Asosiy yo'nalishlar: IT, tadbirkorlik, xorijiy tillar (ingliz, rus, xitoy, arab), aniq va tabiiy fanlar, shaxsiy rivojlanish.",
         "O'quvchilar yoshiga emas, bilim darajasiga qarab guruhlanadi.",
         "",
-        "=== BOT ORQALI ARIZA TOPSHIRISH BO'LIMLARI ===",
-        "1. 🔥 Qaynoq ish o'rinlari — zudlik bilan kerak bo'lgan faol vakansiyalar (avval filial, so'ng vakansiya tanlanadi).",
-        "2. 📋 Bo'sh ish o'rinlari — barcha filiallardagi faol vakansiyalar (avval filial, so'ng vakansiya tanlanadi).",
-        "3. 🌟 Iste'dodlar zaxirasi — hozir mos vakansiya bo'lmasa ham, kelajakdagi ish o'rinlari uchun anketangizni qoldirish.",
-        "4. 🎓 Amaliyot o'tash — talabalar va yosh mutaxassislar uchun stajirovka dasturi.",
-        "5. 🤝 Xodim tavsiya qilish — tanishingizni Target jamoasiga tavsiya qilish.",
+        "BOTDAGI ARIZA TOPSHIRISH BO'LIMLARI:",
+        "1. Qaynoq ish o'rinlari — zudlik bilan xodim kerak bo'lgan vakansiyalar (Ish o'rinlari menyusi ichida avval Qaynoq ish o'rinlari, keyin filial, keyin vakansiya tanlanadi).",
+        "2. Bo'sh ish o'rinlari — barcha faol ochiq vakansiyalar (Ish o'rinlari menyusi ichida avval Bo'sh ish o'rinlari, keyin filial, keyin vakansiya tanlanadi).",
+        "3. Iste'dodlar zaxirasi — hozir mos vakansiya bo'lmasa ham kelajakdagi o'rinlar uchun anketa qoldirish.",
+        "4. Amaliyot o'tash — talabalar va yosh mutaxassislar uchun amaliyot dasturi.",
+        "5. Xodim tavsiya qilish — tanish nomzodni Target jamoasiga tavsiya etish.",
         "",
-        f"=== FAOL FILIALLAR ({len(branches)} ta) ===",
+        f"FAOL FILIALLAR ({len(branches)} ta):",
     ]
     if branches:
         for b in branches:
-            addr = (b.get("address") or "").strip() or "Manzil ko'rsatilmagan"
-            lines.append(f"- {b['name']} | Manzil: {addr}")
+            addr = (b.get("address") or "").strip()
+            if addr:
+                lines.append(f"• {b['name']} filiali — Manzil: {addr}")
+            else:
+                lines.append(f"• {b['name']} filiali")
     else:
-        lines.append("- Hozircha faol filiallar ro'yxati kiritilmagan.")
+        lines.append("• Hozircha faol filiallar ro'yxati kiritilmagan.")
 
     lines.append("")
-    lines.append(f"=== HOZIRGI FAOL VAKANSIYALAR ({len(vacancies)} ta) ===")
+    lines.append(f"HOZIRGI FAOL VAKANSIYALAR ({len(vacancies)} ta):")
     if vacancies:
         for v in vacancies:
-            cat_label = "Qaynoq" if getattr(v.category, "slug", "") == "hot" else "Bo'sh"
+            is_hot = getattr(v.category, "slug", "") == "hot"
+            menu_section = "Qaynoq ish o'rinlari" if is_hot else "Bo'sh ish o'rinlari"
             branch_name = v.branch.name if v.branch_id else "Barcha filiallar"
-            dept_name = v.department.name if v.department_id else "Umumiy"
-            req_short = (v.requirements or "").strip().replace("\n", " ")[:180]
-            line = f"- [{cat_label}] {v.title} | Filial: {branch_name} | Bo'lim: {dept_name}"
+            branch_addr = (
+                (v.branch.address or "").strip()
+                if v.branch_id and getattr(v.branch, "address", None)
+                else ""
+            )
+            dept_name = (v.department.name or "").strip() if v.department_id else ""
+            req_short = (v.requirements or "").strip().replace("\n", ", ")[:180]
+
+            parts = [
+                f"Lavozim: {v.title}",
+                f"Filial: {branch_name}" + (f" ({branch_addr})" if branch_addr else ""),
+                f"Botdagi aniq bo'limi: {menu_section}",
+            ]
+            if dept_name and dept_name.lower() != "umumiy":
+                parts.append(f"Yo'nalish: {dept_name}")
             if req_short:
-                line += f" | Talablar: {req_short}"
-            lines.append(line)
+                parts.append(f"Talablar: {req_short}")
+            lines.append("• " + ", ".join(parts))
     else:
-        lines.append("- Hozirda ochiq vakansiyalar yo'q. Nomzodlar '🌟 Iste'dodlar zaxirasi' orqali ariza qoldirishlari mumkin.")
+        lines.append("• Hozirda ochiq vakansiyalar yo'q. Nomzodlar Iste'dodlar zaxirasi bo'limi orqali ariza qoldirishlari mumkin.")
 
     return "\n".join(lines)
 
@@ -94,14 +110,15 @@ async def ask_target_bot_ai(
 
     system_prompt = (
         "Sen Target International School Telegram botining rasmiy AI HR Maslahatchisisan.\n"
-        f"Har doim foydalanuvchiga {target_lang} samimiy, aniq, qisqa va foydali javob ber.\n"
-        "QOIDALAR:\n"
-        "1. Faqat quyida berilgan real Target International School ma'lumotlariga tayan. O'ylab topilgan vakansiya, maosh yoki manzil aytma.\n"
-        "2. Agar foydalanuvchi o'z kasbi yoki mutaxassisligini aytsa, faol vakansiyalar ichidan moslarini filial nomi bilan tavsiya qil.\n"
-        "3. Agar aynan uning yo'nalishida hozir ochiq vakansiya bo'lmasa, '💼 Ish o'rinlari → 🌟 Iste'dodlar zaxirasi' orqali anketasini qoldirishni taklif qil.\n"
-        "4. Maosh haqida so'ralsa, maosh suhbat jarayonida tajriba va malakaga qarab kelishilishini tushuntir.\n"
-        "5. Telegram chat uchun qulay, ixcham formatda yoz (ko'pi bilan 2-3 qisqa xatboshi yoki punktlar). Murakkab Markdown jadvallardan foydalanma.\n"
-        "6. Hech qachon boshqa nomzodlarning shaxsiy ma'lumotlari yoki ichki HR sirlari haqida gapirma.\n\n"
+        f"Har doim foydalanuvchiga {target_lang} juda aniq, samimiy, ravon va tushunarli javob ber.\n\n"
+        "QAT'IY FORMAT VA ANIQLIK QOIDALARI:\n"
+        "1. Matnda HECH QACHON yulduzcha (* yoki **), panjara (#), vertikal chiziq (|), teskari tirnoq (`) yoki boshqa Markdown belgilarini ISHLATMA! Faqat toza, silliq matn yoz.\n"
+        "2. Faqat quyida berilgan real ma'lumotlarga tayan. O'ylab topilgan vakansiya, maosh yoki manzilni aslo yozma.\n"
+        "3. Vakansiya haqida so'ralsa, ANIQ javob ber: lavozim nomi, qaysi filialda ekani (manzili bo'lsa manzili bilan) va botning AYNAN qaysi bo'limida turganini ('Bo'sh ish o'rinlari' yoki 'Qaynoq ish o'rinlari' — ikkalasini taxmin qilib 'yoki' deb yozma, bazadagi aniq bo'limini ayt!) bosqichma-bosqich tushuntir.\n"
+        "4. 'Bo'lim: Umumiy' kabi texnik so'zlarni yozma.\n"
+        "5. Agar so'ralgan yo'nalishda hozir faol vakansiya bo'lmasa, buni aniq ayt va Ish o'rinlari menyusidagi Iste'dodlar zaxirasi bo'limi orqali anketa qoldirishni tavsiya qil.\n"
+        "6. Maosh haqida so'ralsa, maosh suhbat jarayonida nomzodning tajribasi va malakasiga qarab kelishilishini muloyim tushuntir.\n"
+        "7. Javob ixcham (2-3 qisqa xatboshi), o'qishga yengil va foydali bo'lsin. Hech qachon boshqa nomzodlar haqida ichki ma'lumot aytma.\n\n"
         f"{public_context}"
     )
 
@@ -113,7 +130,7 @@ async def ask_target_bot_ai(
             language=language,
             history=history or [],
         )
-        return (result_text or "").strip()
+        return clean_ai_plain_text(result_text)
     except RuntimeError as exc:
         logger.warning("Target Bot AI error: %s", exc)
         raise
