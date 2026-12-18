@@ -181,6 +181,17 @@ export function Topbar({
       <div className="topbar__actions">
         <button
           type="button"
+          className="topbar__spotlight-btn"
+          title="Tezkor boshqaruv (⌘K)"
+          onClick={() =>
+            window.dispatchEvent(new Event('targethr-open-spotlight'))
+          }
+        >
+          <span>⌘K</span>
+        </button>
+
+        <button
+          type="button"
           className="topbar__ai-btn"
           onClick={() => navigate('/ai-audit')}
         >

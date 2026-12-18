@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { CountUp } from './CountUp'
 import { Tilt3D } from './Tilt3D'
 
 type SummaryCardProps = {
@@ -24,7 +25,7 @@ export function SummaryCard({
         </div>
         <div className="summary-card__copy">
           <span>{title}</span>
-          <strong>{value}</strong>
+          <strong><CountUp value={value} /></strong>
           {detail && <small>{detail}</small>}
         </div>
       </article>

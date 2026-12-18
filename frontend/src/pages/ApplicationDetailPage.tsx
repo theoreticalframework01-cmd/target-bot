@@ -30,6 +30,7 @@ import {
   type ApplicationReviewHistory,
 } from '../api/client'
 import { useLanguage } from '../i18n'
+import { launchConfetti, triggerHaptic } from '../utils/effects'
 import { ApplicationStatusBadge } from '../components/ApplicationStatusBadge'
 import { ApplicationReviewBadge } from '../components/ApplicationReviewBadge'
 import { ApplicationReviewActions } from '../components/ApplicationReviewActions'
@@ -584,6 +585,10 @@ export function ApplicationDetailPage({
     setActionFeedback(null)
     try {
       await changeApplicationStatus(application.id, nextStatus, '')
+      triggerHaptic(nextStatus === 'accepted' ? [15, 30, 20] : 12)
+      if (nextStatus === 'accepted') {
+        launchConfetti()
+      }
       await load()
       window.dispatchEvent(new Event('targethr-notifications-refresh'))
       setActionFeedback({

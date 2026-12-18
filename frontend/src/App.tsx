@@ -10,6 +10,7 @@ import {
 import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { MobileBottomNav } from './components/MobileBottomNav'
+import { CommandPalette } from './components/CommandPalette'
 import { TargetLogo } from './components/TargetLogo'
 import {
   PinLockScreen,
@@ -153,8 +154,11 @@ function AppLayout({ user, onLogout }: AppLayoutProps) {
           onLogout={onLogout}
         />
         <main className="workspace">
-          <Outlet context={{ onApplicationCount: setApplicationCount }} />
+          <div key={location.pathname} className="spatial-page-enter">
+            <Outlet context={{ onApplicationCount: setApplicationCount }} />
+          </div>
         </main>
+        <CommandPalette isOwner={user.is_owner} />
         <MobileBottomNav
           activeItem={activeItem}
           applicationCount={applicationCount}

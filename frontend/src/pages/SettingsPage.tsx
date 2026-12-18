@@ -8,6 +8,7 @@ import {
   Globe,
   KeyRound,
   Loader2,
+  Palette,
   RefreshCw,
   Save,
   ShieldCheck,
@@ -24,6 +25,8 @@ import {
   type PlatformSettings,
 } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
+import { useTheme, type AppTheme } from '../theme'
+import { triggerHaptic } from '../utils/effects'
 
 const COPY: Record<
   AppLanguage,
@@ -208,6 +211,7 @@ const COPY: Record<
 
 export function SettingsPage() {
   const { language, setLanguage } = useLanguage()
+  const { theme, setTheme } = useTheme()
   const copy = COPY[language]
   const navigate = useNavigate()
 
@@ -354,6 +358,94 @@ export function SettingsPage() {
       )}
 
       {data && (
+        <>
+          {/* 0. 3D Theme Studio */}
+          <article className="panel settings-card theme-studio-card">
+            <div className="settings-card__head">
+              <div className="settings-card__icon settings-card__icon--crimson">
+                <Palette size={20} />
+              </div>
+              <div>
+                <h2>
+                  {language === 'ru'
+                    ? '3D Студия Тем (1 клик)'
+                    : language === 'en'
+                      ? '3D Theme Studio (1-Click)'
+                      : '3D Mavzular Studiyasi (1 bosishda)'}
+                </h2>
+                <p>
+                  {language === 'ru'
+                    ? 'Выберите премиальный 3D стиль всей платформы.'
+                    : language === 'en'
+                      ? 'Choose a signature 3D visual theme for the entire platform.'
+                      : "Butun platforma uchun premium 3D ko'rinishni tanlang."}
+                </p>
+              </div>
+            </div>
+
+            <div className="theme-studio-grid">
+              {(
+                [
+                  {
+                    id: 'pearl' as AppTheme,
+                    name: 'Pearl 3D',
+                    desc:
+                      language === 'ru'
+                        ? 'Светлое стекло и 3D глубина'
+                        : language === 'en'
+                          ? 'Frosted light glass & 3D depth'
+                          : "Yorug' shisha va 3D chuqurlik",
+                    preview: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 55%, #ec2d37 100%)',
+                  },
+                  {
+                    id: 'obsidian' as AppTheme,
+                    name: 'Midnight Obsidian 3D',
+                    desc:
+                      language === 'ru'
+                        ? 'Тёмный космос и неоновый неон'
+                        : language === 'en'
+                          ? 'Deep dark 3D glass & crimson glow'
+                          : "Tungi qora-ko'k 3D shisha va neon nur",
+                    preview: 'linear-gradient(135deg, #060d18 0%, #0f223d 60%, #ec2d37 100%)',
+                  },
+                  {
+                    id: 'gold' as AppTheme,
+                    name: 'Royal Gold Executive',
+                    desc:
+                      language === 'ru'
+                        ? 'Королевский синий и золото VIP'
+                        : language === 'en'
+                          ? 'Royal navy & champagne gold VIP'
+                          : "To'q ko'k va tillarang VIP rahbar uslubi",
+                    preview: 'linear-gradient(135deg, #0b1d31 0%, #162e4d 55%, #e5b84b 100%)',
+                  },
+                ]
+              ).map((item) => {
+                const active = theme === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`theme-studio-option ${
+                      active ? 'theme-studio-option--active' : ''
+                    }`}
+                    onClick={() => {
+                      triggerHaptic(15)
+                      setTheme(item.id)
+                    }}
+                  >
+                    <span
+                      className="theme-studio-swatch"
+                      style={{ background: item.preview }}
+                    />
+                    <strong>{item.name}</strong>
+                    <small>{item.desc}</small>
+                  </button>
+                )
+              })}
+            </div>
+          </article>
+
         <div className="settings-grid">
           {/* 1. Telegram Bot & Automation Toggles */}
           <article className="panel settings-card">
@@ -608,6 +700,7 @@ export function SettingsPage() {
             )}
           </article>
         </div>
+        </>
       )}
     </section>
   )

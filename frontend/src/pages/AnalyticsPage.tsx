@@ -16,6 +16,7 @@ import {
   type AnalyticsResponse,
 } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
+import { CountUp } from '../components/CountUp'
 
 const STAGE_COLORS: Record<string, string> = {
   new: '#0b1d31',
@@ -299,7 +300,7 @@ export function AnalyticsPage() {
               <div>
                 <span className="analytics-kpi-card__label">{copy.kpiTotal}</span>
                 <strong className="analytics-kpi-card__value">
-                  {data.summary.total}
+                  <CountUp value={data.summary.total} />
                 </strong>
                 <span className="analytics-kpi-card__meta">
                   <Building2 size={12} /> {data.summary.active_branches}{' '}
@@ -317,7 +318,7 @@ export function AnalyticsPage() {
                   {copy.kpiInterview}
                 </span>
                 <strong className="analytics-kpi-card__value">
-                  {data.summary.interview}
+                  <CountUp value={data.summary.interview} />
                 </strong>
                 <span className="analytics-kpi-card__meta">
                   {data.summary.active_vacancies} {copy.kpiMetaVacancies}
@@ -334,7 +335,7 @@ export function AnalyticsPage() {
                   {copy.kpiAccepted}
                 </span>
                 <strong className="analytics-kpi-card__value">
-                  {data.summary.accepted}
+                  <CountUp value={data.summary.accepted} />
                 </strong>
                 <span className="analytics-kpi-card__meta">
                   {copy.stages.shortlisted}: {data.summary.shortlisted}
@@ -351,7 +352,7 @@ export function AnalyticsPage() {
                   {copy.kpiConversion}
                 </span>
                 <strong className="analytics-kpi-card__value">
-                  {data.summary.conversion_rate}%
+                  <CountUp value={data.summary.conversion_rate} suffix="%" />
                 </strong>
                 <span className="analytics-kpi-card__meta">
                   {copy.stages.new}: {data.summary.new}

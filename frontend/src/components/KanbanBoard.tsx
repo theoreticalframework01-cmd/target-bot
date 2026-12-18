@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Building2, Calendar, Eye, Loader2 } from 'lucide-react'
 import { changeApplicationStatus, type ApplicationRow } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
+import { launchConfetti, triggerHaptic } from '../utils/effects'
 
 type KanbanStage = {
   key: string
@@ -121,6 +122,10 @@ export function KanbanBoard({
     try {
       await changeApplicationStatus(app.id, targetStatus, '')
       onStatusUpdated(app.id, targetStatus)
+      triggerHaptic(targetStatus === 'accepted' ? [15, 30, 20] : 12)
+      if (targetStatus === 'accepted') {
+        launchConfetti()
+      }
       window.dispatchEvent(new Event('targethr-notifications-refresh'))
     } catch {
       setErrorBanner(copy.moveFailed)

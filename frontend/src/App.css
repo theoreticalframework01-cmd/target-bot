@@ -7183,3 +7183,379 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   SPATIAL PAGE TRANSITIONS, SPOTLIGHT, THEME STUDIO & AURORA
+   ========================================================= */
+.spatial-page-enter {
+  animation: spatialPageLift 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spatialPageLift {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Spotlight ⌘K Trigger & Modal */
+.topbar__spotlight-btn {
+  border: 1px solid #dbe2ee;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.topbar__spotlight-btn:hover {
+  background: #0b1d31;
+  color: #ffffff;
+  border-color: #0b1d31;
+}
+
+@media (max-width: 640px) {
+  .topbar__spotlight-btn {
+    display: none;
+  }
+}
+
+.spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(8, 16, 30, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 24px;
+}
+
+.spotlight-modal {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 32px 70px -18px rgba(8, 16, 30, 0.45),
+    0 8px 0 rgba(11, 29, 49, 0.14);
+  overflow: hidden;
+  animation: spatialPageLift 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.spotlight-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5ebf4;
+  color: #64748b;
+}
+
+.spotlight-input-row input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: #0b1d31;
+  font-weight: 500;
+}
+
+.spotlight-close {
+  border: 0;
+  background: #f1f5f9;
+  color: #334155;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.spotlight-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spotlight-empty {
+  padding: 28px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.spotlight-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #0b1d31;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.spotlight-item--active {
+  background: #0b1d31;
+  color: #ffffff;
+}
+
+.spotlight-item__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(11, 29, 49, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spotlight-item--active .spotlight-item__icon {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.spotlight-item__label {
+  flex: 1;
+}
+
+.spotlight-item__hint {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(100, 116, 139, 0.14);
+  color: inherit;
+  font-family: inherit;
+}
+
+/* 3D Theme Studio Picker */
+.theme-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.theme-studio-option {
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.theme-studio-option:hover {
+  transform: translateY(-3px);
+}
+
+.theme-studio-option--active {
+  border-color: #ec2d37;
+  background: #ffffff;
+  box-shadow: 0 12px 24px -10px rgba(236, 45, 55, 0.35);
+}
+
+.theme-studio-swatch {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.theme-studio-option strong {
+  font-size: 14px;
+  color: #0b1d31;
+}
+
+.theme-studio-option small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+@media (max-width: 720px) {
+  .theme-studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 3D Aurora Login Background */
+.login-page {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(236, 45, 55, 0.24), transparent 42%),
+    radial-gradient(circle at 82% 24%, rgba(37, 99, 235, 0.24), transparent 45%),
+    radial-gradient(circle at 50% 88%, rgba(11, 29, 49, 0.2), transparent 48%),
+    #e9f0fa !important;
+  animation: auroraShift 14s ease-in-out infinite alternate;
+}
+
+@keyframes auroraShift {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 100%;
+  }
+}
+
+/* =========================================================
+   THEME 2: MIDNIGHT OBSIDIAN 3D (DARK PREMIUM GLASS)
+   ========================================================= */
+html[data-theme='obsidian'] body {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(236, 45, 55, 0.16), transparent 36%),
+    radial-gradient(circle at 85% 14%, rgba(37, 99, 235, 0.18), transparent 40%),
+    #060d18 !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme='obsidian'] .topbar,
+html[data-theme='obsidian'] .panel,
+html[data-theme='obsidian'] .summary-card,
+html[data-theme='obsidian'] .analytics-kpi-card,
+html[data-theme='obsidian'] .analytics-card,
+html[data-theme='obsidian'] .applications-page__panel,
+html[data-theme='obsidian'] .profile-page__card,
+html[data-theme='obsidian'] .profile-pin-card,
+html[data-theme='obsidian'] .kanban-card,
+html[data-theme='obsidian'] .vacancy-card,
+html[data-theme='obsidian'] .branch-card,
+html[data-theme='obsidian'] .mobile-app-card,
+html[data-theme='obsidian'] .quick-actions button,
+html[data-theme='obsidian'] .spotlight-modal {
+  background: linear-gradient(180deg, rgba(15, 29, 51, 0.94) 0%, rgba(10, 21, 38, 0.96) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #f1f5f9 !important;
+  box-shadow:
+    0 6px 0 #040912,
+    0 22px 44px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme='obsidian'] .kanban-column,
+html[data-theme='obsidian'] .settings-toggle-row,
+html[data-theme='obsidian'] .settings-lang-row,
+html[data-theme='obsidian'] .settings-health-list > div,
+html[data-theme='obsidian'] .settings-audit-list li,
+html[data-theme='obsidian'] .theme-studio-option {
+  background: rgba(12, 24, 43, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='obsidian'] .kanban-column__header {
+  background: rgba(18, 35, 61, 0.96) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html[data-theme='obsidian'] h1,
+html[data-theme='obsidian'] h2,
+html[data-theme='obsidian'] h3,
+html[data-theme='obsidian'] strong,
+html[data-theme='obsidian'] .summary-card__copy strong,
+html[data-theme='obsidian'] .analytics-kpi-card__value,
+html[data-theme='obsidian'] .analytics-card__head h2,
+html[data-theme='obsidian'] .kanban-card__name,
+html[data-theme='obsidian'] .kanban-column__header h2,
+html[data-theme='obsidian'] .status-list__label-3d,
+html[data-theme='obsidian'] .topbar__account-copy strong,
+html[data-theme='obsidian'] .settings-card__head h2,
+html[data-theme='obsidian'] .settings-toggle-row strong,
+html[data-theme='obsidian'] .theme-studio-option strong,
+html[data-theme='obsidian'] .spotlight-item,
+html[data-theme='obsidian'] .spotlight-input-row input {
+  color: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] p,
+html[data-theme='obsidian'] span,
+html[data-theme='obsidian'] small,
+html[data-theme='obsidian'] label,
+html[data-theme='obsidian'] td,
+html[data-theme='obsidian'] th {
+  color: #cbd5e1;
+}
+
+html[data-theme='obsidian'] input,
+html[data-theme='obsidian'] select,
+html[data-theme='obsidian'] textarea {
+  background: rgba(8, 16, 30, 0.85) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+html[data-theme='obsidian'] .analytics-donut-total,
+html[data-theme='obsidian'] .analytics-trend-val {
+  fill: #f8fafc;
+}
+
+/* =========================================================
+   THEME 3: ROYAL GOLD EXECUTIVE (VIP NAVY + GOLD)
+   ========================================================= */
+html[data-theme='gold'] body {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(212, 162, 52, 0.16), transparent 36%),
+    radial-gradient(circle at 86% 14%, rgba(11, 29, 49, 0.12), transparent 38%),
+    #f6f3eb !important;
+}
+
+html[data-theme='gold'] .sidebar__link--active,
+html[data-theme='gold'] .settings-switch--on,
+html[data-theme='gold'] .mobile-bottom-nav__item--active {
+  background: linear-gradient(135deg, #d4a234 0%, #b3831c 100%) !important;
+  box-shadow:
+    0 10px 22px -6px rgba(212, 162, 52, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+html[data-theme='gold'] .hero-3d {
+  background:
+    radial-gradient(circle at 84% 28%, rgba(229, 184, 75, 0.36), transparent 46%),
+    radial-gradient(circle at 14% 85%, rgba(212, 162, 52, 0.2), transparent 50%),
+    linear-gradient(135deg, #071323 0%, #0f2542 56%, #182b47 100%) !important;
+}
+
+html[data-theme='gold'] .hero-3d__ring--outer {
+  border-color: rgba(229, 184, 75, 0.72) !important;
+  box-shadow: 0 0 26px rgba(229, 184, 75, 0.45) !important;
+}
+
+html[data-theme='gold'] .hero-3d__core {
+  background: radial-gradient(circle at 35% 35%, #fef08a, #d4a234 65%, #92620f) !important;
+  box-shadow: 0 0 28px rgba(229, 184, 75, 0.9) !important;
+}
+
+html[data-theme='gold'] .analytics-header__eyebrow,
+html[data-theme='gold'] .kanban-card__vacancy {
+  color: #b3831c !important;
+}
