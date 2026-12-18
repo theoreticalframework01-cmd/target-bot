@@ -1,6 +1,8 @@
 import csv
 import io
+import json
 import os
+import re
 import urllib.error
 import urllib.request
 import uuid
@@ -1200,9 +1202,8 @@ def _build_full_hr_database_context(
             or a.applicant.username
             or f"ID:{a.applicant.telegram_user_id}"
         )
-        tg_info = (
-            f"@{a.applicant.username}" if a.applicant.username else f"TG_ID:{a.applicant.telegram_user_id or '—'}"
-        )
+        tg_username = f"@{a.applicant.username}" if a.applicant.username else "—"
+        tg_id_str = str(a.applicant.telegram_user_id) if a.applicant.telegram_user_id else "yo'q"
         submitted_str = (
             timezone.localtime(a.submitted_at).strftime("%Y-%m-%d %H:%M")
             if a.submitted_at
@@ -1213,8 +1214,8 @@ def _build_full_hr_database_context(
         vac_title = a.vacancy.title if a.vacancy else "—"
         media_count = a.media.count()
         header = (
-            f"### Ariza #{a.pk} | {cand_name} ({tg_info}) | {vac_title} ({cat_name}) | "
-            f"Filial: {br_name} | Sana: {submitted_str} | HR holat: {a.hr_status} | "
+            f"### Ariza #{a.pk} | {cand_name} (Username: {tg_username}, Telegram_ID: {tg_id_str}) | "
+            f"{vac_title} ({cat_name}) | Filial: {br_name} | Sana: {submitted_str} | HR holat: {a.hr_status} | "
             f"Ko'rib chiqish: {a.review_status} | Media fayllar: {media_count} ta"
         )
         ans_lines = []
@@ -1359,11 +1360,32 @@ class AiAuditView(APIView):
             "3. Be conversational, sharp, structured, and executive-ready: use clean headings, bullet points, scores (0-100) "
             "when evaluating candidates, and concise actionable recommendations.\n"
             "4. Remember the ongoing conversation history so follow-up questions ('2-nomzod haqida batafsil', 'unga taklif xati yoz') "
-            "work naturally like ChatGPT.\n\n"
+            "work naturally like ChatGPT.\n"
+            "5. TELEGRAM SEND PERMISSION: You ARE authorized to prepare and send personalized invitation letters, interview invites, "
+            "job offers, or follow-up messages to candidates via their Telegram_ID! Whenever the admin asks you to write OR send "
+            "an invitation letter / message to a candidate who has a numeric Telegram_ID in the database, craft a warm, polite, "
+            "executive-grade message (including Target International School name, candidate's real name, vacancy title, branch & address) "
+            "AND append this exact JSON block at the very end of your reply:\n"
+            "<<<SEND_TELEGRAM>>>{\"telegram_user_id\": 123456789, \"candidate_name\": \"Candidate Name\", \"application_id\": 22, \"message\": \"Full ready-to-send Telegram message text\"}<<<END_SEND_TELEGRAM>>>\n"
+            "Use the candidate's REAL numeric Telegram_ID from the database. Never use fake IDs.\n\n"
             f"{db_context}"
         )
 
-        if focus_app_id and not user_prompt:
+        invite_type = str(request.data.get("invite_type") or "").strip().lower()
+        if mode == "invite" and focus_app_id:
+            invite_goals = {
+                "interview": "suhbatga (intervyuga) taklif xati",
+                "offer": "ishga qabul qilinganlik (Job Offer) taklif xati",
+                "reserve": "iste'dodlar zaxirasiga olinganlik va rahmat xati",
+            }
+            goal = invite_goals.get(invite_type, "suhbatga mukammal taklif xati")
+            user_prompt = (
+                f"Ariza #{focus_app_id} nomzodi uchun Target International School nomidan juda chiroyli, "
+                f"samimiy va professional {goal} yozib ber. Nomzodning ismi, topshirgan lavozimi, "
+                f"filiali va manzilini bazadan olib aniq kirgiz. "
+                f"Javob oxirida albatta <<<SEND_TELEGRAM>>> JSON blokini nomzodning haqiqiy Telegram_ID si bilan qo'sh."
+            )
+        elif focus_app_id and not user_prompt:
             user_prompt = (
                 f"Ariza #{focus_app_id} bo'yicha to'liq HR audit o'tkaz: "
                 f"nomzodning 0-100 balli, kuchli tomonlari, zaif tomonlari/risklar, "
@@ -1388,6 +1410,52 @@ class AiAuditView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
+        suggested_send = None
+        match = re.search(
+            r"<<<SEND_TELEGRAM>>>\s*(\{.*?\})\s*<<<END_SEND_TELEGRAM>>>",
+            result_text,
+            flags=re.DOTALL,
+        )
+        if match:
+            raw_json = match.group(1).strip()
+            result_text = (
+                result_text[: match.start()].rstrip()
+                + "\n"
+                + result_text[match.end() :].lstrip()
+            ).strip()
+            try:
+                parsed = json.loads(raw_json)
+                tg_id = int(parsed.get("telegram_user_id") or 0)
+                msg_text = str(parsed.get("message") or "").strip()
+                if tg_id > 0 and msg_text:
+                    suggested_send = {
+                        "telegram_user_id": tg_id,
+                        "candidate_name": str(parsed.get("candidate_name") or "").strip(),
+                        "application_id": parsed.get("application_id") or focus_app_id,
+                        "message": msg_text,
+                    }
+            except (ValueError, TypeError, json.JSONDecodeError):
+                suggested_send = None
+
+        if suggested_send is None and mode == "invite" and focus_app_id:
+            app_obj = (
+                Application.objects.select_related("applicant")
+                .filter(pk=focus_app_id)
+                .first()
+            )
+            if app_obj and app_obj.applicant.telegram_user_id:
+                cand_name = (
+                    f"{app_obj.applicant.first_name or ''} {app_obj.applicant.last_name or ''}".strip()
+                    or app_obj.applicant.username
+                    or f"ID {app_obj.applicant.telegram_user_id}"
+                )
+                suggested_send = {
+                    "telegram_user_id": int(app_obj.applicant.telegram_user_id),
+                    "candidate_name": cand_name,
+                    "application_id": app_obj.pk,
+                    "message": result_text,
+                }
+
         return Response(
             {
                 "demo_mode": False,
@@ -1395,6 +1463,91 @@ class AiAuditView(APIView):
                 "mode": mode,
                 "model": cfg["model"],
                 "result": result_text,
+                "suggested_send": suggested_send,
+            }
+        )
+
+
+class AiSendTelegramView(APIView):
+    """Send an AI-drafted invitation or message directly to a candidate's Telegram ID."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        if not (is_platform_owner(request.user) or request.user.is_staff):
+            return Response(
+                {"detail": "Ruxsat yo'q."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        bot_token = os.environ.get("BOT_TOKEN", "").strip()
+        if not bot_token:
+            return Response(
+                {"detail": "Serverda BOT_TOKEN sozlanmagan."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        raw_tg_id = str(request.data.get("telegram_user_id") or "").strip()
+        message_text = str(request.data.get("message") or "").strip()
+        application_id = request.data.get("application_id")
+        candidate_name = str(request.data.get("candidate_name") or "").strip()
+
+        if not raw_tg_id or not raw_tg_id.lstrip("-").isdigit():
+            return Response(
+                {"detail": "Nomzodning Telegram ID si noto'g'ri."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not message_text:
+            return Response(
+                {"detail": "Xabar matni bo'sh bo'lmasligi kerak."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        chat_id = int(raw_tg_id)
+        payload = json.dumps(
+            {
+                "chat_id": chat_id,
+                "text": message_text[:4096],
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            return Response(
+                {"detail": f"Telegram yuborish xatosi ({exc.code}): {err_body[:200]}"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            return Response(
+                {"detail": f"Telegram serveriga ulanib bo'lmadi: {exc}"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        message_id = (body.get("result") or {}).get("message_id")
+        try:
+            AuditLog.objects.create(
+                actor=request.user,
+                action="ai_send_telegram",
+                object_type="Application" if application_id else "Applicant",
+                object_id=str(application_id or chat_id),
+                description=f"AI taklif xati Telegram ID {chat_id} ({candidate_name or 'nomzod'}) ga yuborildi.",
+            )
+        except Exception:
+            pass
+
+        return Response(
+            {
+                "sent": True,
+                "telegram_user_id": chat_id,
+                "message_id": message_id,
             }
         )
 

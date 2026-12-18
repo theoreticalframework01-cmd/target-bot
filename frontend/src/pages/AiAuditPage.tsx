@@ -12,17 +12,21 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  CheckCircle2,
   Copy,
   Database,
   Plus,
+  Send,
   Sparkles,
 } from 'lucide-react'
 import {
   ApiError,
   getAiStatus,
   runAiAudit,
+  sendAiTelegramMessage,
   type AiChatMessagePayload,
   type AiStatusResponse,
+  type AiSuggestedSend,
 } from '../api/client'
 import { useLanguage, type AppLanguage } from '../i18n'
 import { TargetLogo } from '../components/TargetLogo'
@@ -32,6 +36,11 @@ type ChatMessage = {
   role: 'user' | 'assistant'
   text: string
   isError?: boolean
+  suggestedSend?: AiSuggestedSend | null
+  draftMessage?: string
+  sending?: boolean
+  sent?: boolean
+  sendError?: string
 }
 
 function renderInlineMarkdown(text: string): ReactNode[] {
@@ -176,7 +185,7 @@ const CHAT_COPY: Record<
       'Kompaniya HR holati bo‘yicha to‘liq audit hisoboti ber',
       'Qaysi filial va vakansiyalarga eng ko‘p ariza tushgan?',
       'Yangi (ko‘rib chiqilmagan) arizalar ro‘yxati va qisqa xulosasi',
-      'Eng kuchli nomzod uchun suhbatga taklif xati yozib ber',
+      'Eng kuchli nomzod uchun suhbatga taklif xati yozib Telegram ID siga yuborishga tayyorla',
       'Qaysi bo‘limlarda nomzod kam va qanday chora ko‘rish kerak?',
     ],
     appAutoPrompt: (id) =>
@@ -293,6 +302,8 @@ export function AiAuditPage() {
             id: `a-${Date.now()}`,
             role: 'assistant',
             text: response.result,
+            suggestedSend: response.suggested_send ?? null,
+            draftMessage: response.suggested_send?.message ?? '',
           },
         ])
       } catch (reason) {
@@ -365,6 +376,47 @@ export function AiAuditPage() {
       window.setTimeout(() => setCopiedId(null), 1600)
     } catch {
       // ignore clipboard errors
+    }
+  }
+
+  const handleSendToTelegram = async (msgId: string) => {
+    const target = messages.find((m) => m.id === msgId)
+    if (!target || !target.suggestedSend || target.sending || target.sent) return
+    const textToSend = (target.draftMessage ?? target.suggestedSend.message).trim()
+    if (!textToSend) return
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === msgId ? { ...m, sending: true, sendError: '' } : m,
+      ),
+    )
+    try {
+      await sendAiTelegramMessage({
+        telegram_user_id: target.suggestedSend.telegram_user_id,
+        message: textToSend,
+        application_id: target.suggestedSend.application_id,
+        candidate_name: target.suggestedSend.candidate_name,
+      })
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId ? { ...m, sending: false, sent: true } : m,
+        ),
+      )
+    } catch (reason) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId
+            ? {
+                ...m,
+                sending: false,
+                sendError:
+                  reason instanceof ApiError
+                    ? reason.message
+                    : "Telegram'ga yuborib bo'lmadi.",
+              }
+            : m,
+        ),
+      )
     }
   }
 
@@ -477,6 +529,66 @@ export function AiAuditPage() {
                     {msg.role === 'assistant' ? (
                       <>
                         <FormattedAiResponse text={msg.text} />
+                        {msg.suggestedSend && !msg.isError && (
+                          <div className="ai-send-card">
+                            <div className="ai-send-card__head">
+                              <strong>
+                                <Send size={14} />
+                                <span>
+                                  {msg.suggestedSend.candidate_name || 'Nomzod'}
+                                </span>
+                              </strong>
+                              <span className="ai-send-card__id">
+                                TG ID: {msg.suggestedSend.telegram_user_id}
+                              </span>
+                            </div>
+                            <textarea
+                              className="ai-send-card__textarea"
+                              rows={5}
+                              disabled={msg.sending || msg.sent}
+                              value={msg.draftMessage ?? msg.suggestedSend.message}
+                              onChange={(e) => {
+                                const nextVal = e.target.value
+                                setMessages((prev) =>
+                                  prev.map((m) =>
+                                    m.id === msg.id
+                                      ? { ...m, draftMessage: nextVal }
+                                      : m,
+                                  ),
+                                )
+                              }}
+                            />
+                            {msg.sendError && (
+                              <div className="ai-send-card__error">
+                                {msg.sendError}
+                              </div>
+                            )}
+                            <div className="ai-send-card__actions">
+                              {msg.sent ? (
+                                <span className="ai-send-card__sent">
+                                  <CheckCircle2 size={15} />
+                                  <span>
+                                    Telegram ID {msg.suggestedSend.telegram_user_id} ga yuborildi!
+                                  </span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn-ai-send"
+                                  disabled={msg.sending}
+                                  onClick={() => void handleSendToTelegram(msg.id)}
+                                >
+                                  <Send size={14} />
+                                  <span>
+                                    {msg.sending
+                                      ? 'Yuborilmoqda...'
+                                      : "Telegram'dan yuborish"}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
                         {!msg.isError && (
                           <div className="ai-msg__footer">
                             <button

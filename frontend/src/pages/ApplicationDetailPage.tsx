@@ -21,12 +21,15 @@ import {
   changeApplicationStatus,
   changeApplicationReviewStatus,
   getApplication,
+  runAiAudit,
+  sendAiTelegramMessage,
   type ApplicationAnswer,
   type ApplicationDetail,
   type ApplicationMedia,
   type ApplicationStatusHistory,
   type ApplicationReviewHistory,
 } from '../api/client'
+import { useLanguage } from '../i18n'
 import { ApplicationStatusBadge } from '../components/ApplicationStatusBadge'
 import { ApplicationReviewBadge } from '../components/ApplicationReviewBadge'
 import { ApplicationReviewActions } from '../components/ApplicationReviewActions'
@@ -441,8 +444,15 @@ export function ApplicationDetailPage({
   const [statusDialogOpen, setStatusDialogOpen] = useState(false)
   const [selectedStatus, setSelectedStatus] = useState('')
   const [statusComment, setStatusComment] = useState('')
+  const { language } = useLanguage()
   const [actionBusy, setActionBusy] = useState(false)
   const [activeMedia, setActiveMedia] = useState<ApplicationMedia | null>(null)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteType, setInviteType] = useState<'interview' | 'offer' | 'reserve'>('interview')
+  const [inviteDraft, setInviteDraft] = useState('')
+  const [inviteGenerating, setInviteGenerating] = useState(false)
+  const [inviteSending, setInviteSending] = useState(false)
+  const [inviteError, setInviteError] = useState('')
   const actionInProgress = useRef(false)
   const [actionFeedback, setActionFeedback] = useState<{
     type: 'success' | 'error'
@@ -594,6 +604,64 @@ export function ApplicationDetailPage({
     }
   }
 
+  const generateInvite = async (nextType: 'interview' | 'offer' | 'reserve') => {
+    if (!application) return
+    setInviteType(nextType)
+    setInviteGenerating(true)
+    setInviteError('')
+    try {
+      const response = await runAiAudit({
+        mode: 'invite',
+        application_id: application.id,
+        invite_type: nextType,
+        language,
+      })
+      setInviteDraft(response.suggested_send?.message || response.result)
+    } catch (reason) {
+      setInviteError(
+        reason instanceof ApiError
+          ? reason.message
+          : 'AI taklif xatini tayyorlab bo‘lmadi.',
+      )
+    } finally {
+      setInviteGenerating(false)
+    }
+  }
+
+  const openInviteModal = () => {
+    setInviteOpen(true)
+    setInviteDraft('')
+    setInviteError('')
+    void generateInvite('interview')
+  }
+
+  const sendInviteToCandidate = async () => {
+    if (!application?.applicant.telegram_user_id || !inviteDraft.trim()) return
+    setInviteSending(true)
+    setInviteError('')
+    try {
+      await sendAiTelegramMessage({
+        telegram_user_id: application.applicant.telegram_user_id,
+        message: inviteDraft.trim(),
+        application_id: application.id,
+        candidate_name: application.candidate_name,
+      })
+      setInviteOpen(false)
+      setActionFeedback({
+        type: 'success',
+        message: `AI taklif xati nomzodning Telegram ID (${application.applicant.telegram_user_id}) siga muvaffaqiyatli yuborildi!`,
+      })
+    } catch (reason) {
+      setInviteError(
+        reason instanceof ApiError
+          ? reason.message
+          : "Telegram'ga yuborib bo'lmadi.",
+      )
+    } finally {
+      setInviteSending(false)
+    }
+  }
+
   return (
     <section className="application-detail-page">
       <Link className="application-detail-page__back" to="/applications">
@@ -643,6 +711,16 @@ export function ApplicationDetailPage({
                 <Sparkles size={15} />
                 <span>AI Audit</span>
               </button>
+              {application.applicant.telegram_user_id && (
+                <button
+                  type="button"
+                  className="btn-ai-send"
+                  onClick={openInviteModal}
+                >
+                  <Send size={14} />
+                  <span>AI Taklif xati</span>
+                </button>
+              )}
               {application.applicant.username && (
                 <a
                   className="btn-chip"
@@ -750,6 +828,54 @@ export function ApplicationDetailPage({
               Rekrutment qarori ko‘rib chiqish holatidan alohida boshqariladi.
             </p>
           </section>
+          <ConfirmDialog
+            open={inviteOpen}
+            title="✨ AI Taklif xati — Telegram ID ga yuborish"
+            description={`Nomzod: ${application.candidate_name} • Telegram ID: ${application.applicant.telegram_user_id ?? '—'}`}
+            confirmLabel={inviteSending ? 'Yuborilmoqda...' : "Telegram'dan yuborish"}
+            busy={inviteSending || inviteGenerating || !inviteDraft.trim()}
+            onCancel={() => setInviteOpen(false)}
+            onConfirm={() => void sendInviteToCandidate()}
+          >
+            <div className="ai-invite-modal">
+              <div className="ai-invite-modal__tabs">
+                {(
+                  [
+                    ['interview', '📅 Suhbatga taklif'],
+                    ['offer', '✅ Ishga qabul'],
+                    ['reserve', '🌟 Zaxira / Rahmat'],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    disabled={inviteGenerating || inviteSending}
+                    className={`ai-invite-modal__tab ${
+                      inviteType === kind ? 'ai-invite-modal__tab--active' : ''
+                    }`}
+                    onClick={() => void generateInvite(kind)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {inviteError && (
+                <div className="ai-send-card__error">{inviteError}</div>
+              )}
+              <textarea
+                className="ai-send-card__textarea"
+                rows={8}
+                disabled={inviteGenerating || inviteSending}
+                value={
+                  inviteGenerating
+                    ? 'Target AI mukammal taklif xatini yozmoqda...'
+                    : inviteDraft
+                }
+                onChange={(e) => setInviteDraft(e.target.value)}
+                placeholder="Taklif xati matni..."
+              />
+            </div>
+          </ConfirmDialog>
           <ConfirmDialog
             open={statusDialogOpen}
             title="Ariza holatini o‘zgartirish"

@@ -5471,3 +5471,185 @@ button:disabled {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ==========================================================================
+   AI Invitation Send-to-Telegram Card & Modal + Employee Detail Form Polish
+   ========================================================================== */
+
+.ai-send-card {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: 14px;
+  background: #f4f7fe;
+  border: 1px solid #d5e0f4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-send-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-send-card__head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #0b1d31;
+}
+
+.ai-send-card__id {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4338ca;
+  background: #eef2ff;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.ai-send-card__textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #d2ddf0;
+  background: #ffffff;
+  color: #0b1d31;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+}
+
+.ai-send-card__textarea:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.ai-send-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ai-send-card__sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+
+.ai-send-card__error {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-ai-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.5);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.btn-ai-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.btn-ai-send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-invite-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-invite-modal__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ai-invite-modal__tab {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid #dce5f4;
+  background: #f8fafd;
+  color: #334157;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-invite-modal__tab--active {
+  color: #ffffff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+}
+
+.employee-detail-page__form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #526176;
+}
+
+.employee-detail-page__form-card input,
+.employee-detail-page__form-card select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid #dce5f4;
+  background: #f8fbff;
+  color: #0b1d31;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.employee-detail-page__form-card input:focus,
+.employee-detail-page__form-card select:focus {
+  border-color: #ec2d37;
+  background: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .ai-invite-modal__tabs {
+    grid-template-columns: 1fr;
+  }
+}

@@ -793,12 +793,26 @@ export type AiStatusResponse = {
   }
 }
 
+export type AiSuggestedSend = {
+  telegram_user_id: number
+  candidate_name: string
+  application_id?: number | null
+  message: string
+}
+
 export type AiAuditResponse = {
   demo_mode: boolean
   configured: boolean
   mode: string
   model?: string
   result: string
+  suggested_send?: AiSuggestedSend | null
+}
+
+export type AiSendTelegramResponse = {
+  sent: boolean
+  telegram_user_id: number
+  message_id?: number
 }
 
 export async function getAiStatus(): Promise<AiStatusResponse> {
@@ -811,13 +825,26 @@ export type AiChatMessagePayload = {
 }
 
 export async function runAiAudit(input: {
-  mode: 'overview' | 'application' | 'chat'
+  mode: 'overview' | 'application' | 'chat' | 'invite'
   application_id?: number
+  invite_type?: 'interview' | 'offer' | 'reserve'
   prompt?: string
   language?: string
   history?: AiChatMessagePayload[]
 }): Promise<AiAuditResponse> {
   return apiFetch<AiAuditResponse>('/api/ai/audit/', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function sendAiTelegramMessage(input: {
+  telegram_user_id: number
+  message: string
+  application_id?: number | null
+  candidate_name?: string
+}): Promise<AiSendTelegramResponse> {
+  return apiFetch<AiSendTelegramResponse>('/api/ai/send-telegram/', {
     method: 'POST',
     body: JSON.stringify(input),
   })
