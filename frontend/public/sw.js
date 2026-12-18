@@ -1,4 +1,4 @@
-const CACHE_NAME = 'target-hr-shell-v7';
+const CACHE_NAME = 'target-hr-shell-v8';
 const SHELL_URLS = [
   '/',
   '/manifest.webmanifest',

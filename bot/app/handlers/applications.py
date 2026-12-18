@@ -1421,6 +1421,15 @@ async def handle_application_message(message: Message) -> bool:
                     intro=translate(lang, "app_submitted"),
                 )
                 try:
+                    from bot.app.services.candidate_extras import (
+                        send_candidate_resume_card,
+                    )
+                    await send_candidate_resume_card(
+                        message.bot, message.chat.id, app["id"], lang
+                    )
+                except Exception:
+                    pass
+                try:
                     from bot.app.handlers.hr_admin import notify_admins_new_application
                     await notify_admins_new_application(message.bot, app["id"])
                 except Exception as error:
@@ -1760,6 +1769,15 @@ async def application_callback(callback: CallbackQuery):
                 lang,
                 intro=translate(lang, "app_submitted"),
             )
+            try:
+                from bot.app.services.candidate_extras import (
+                    send_candidate_resume_card,
+                )
+                await send_candidate_resume_card(
+                    callback.message.bot, callback.message.chat.id, app["id"], lang
+                )
+            except Exception:
+                pass
             try:
                 from bot.app.handlers.hr_admin import notify_admins_new_application
                 await notify_admins_new_application(callback.message.bot, app["id"])

@@ -36,6 +36,7 @@ def start_menu(language: str) -> ReplyKeyboardMarkup:
             ],
             [
                 _button(translate(language, "ai_assistant")),
+                _button(translate(language, "my_status")),
             ],
         ]
     )

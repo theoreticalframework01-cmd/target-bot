@@ -32,6 +32,9 @@ TRANSLATIONS = {
         "branches": "📍 Filiallar",
         "vacancies": "💼 Ish o'rinlari",
         "ai_assistant": "🤖 AI Maslahatchi",
+        "my_status": "📋 Mening arizam",
+        "my_status_header": "📋 Sizning yuborgan arizalaringiz holati:",
+        "my_status_empty": "Sizda hali yuborilgan arizalar yo'q. «💼 Ish o'rinlari» bo'limidan oson ariza topshirishingiz mumkin!",
         "ai_assistant_intro": (
             "🤖 Assalomu alaykum! Men Target International School AI Maslahatchisiman.\n\n"
             "Maktabimiz, filiallarimiz, ochiq ish o'rinlari, talablar yoki ariza topshirish tartibi bo'yicha istalgan savolingizni yozing — darhol javob beraman!\n\n"
@@ -107,6 +110,9 @@ TRANSLATIONS = {
         "branches": "📍 Филиалы",
         "vacancies": "💼 Вакансии",
         "ai_assistant": "🤖 AI Консультант",
+        "my_status": "📋 Моя заявка",
+        "my_status_header": "📋 Статус ваших заявок:",
+        "my_status_empty": "У вас пока нет отправленных заявок. Вы можете подать заявку в разделе «💼 Вакансии»!",
         "ai_assistant_intro": (
             "🤖 Здравствуйте! Я AI-консультант Target International School.\n\n"
             "Задайте любой вопрос о нашей школе, филиалах, открытых вакансиях, требованиях или подаче заявки — отвечу сразу!\n\n"
@@ -182,6 +188,9 @@ TRANSLATIONS = {
         "branches": "📍 Branches",
         "vacancies": "💼 Vacancies",
         "ai_assistant": "🤖 AI Assistant",
+        "my_status": "📋 My Application",
+        "my_status_header": "📋 Your application status:",
+        "my_status_empty": "You haven't submitted any applications yet. Open «💼 Vacancies» to apply!",
         "ai_assistant_intro": (
             "🤖 Hello! I am the Target International School AI Assistant.\n\n"
             "Ask me anything about our school, branches, open vacancies, requirements, or how to apply — I'll reply right away!\n\n"

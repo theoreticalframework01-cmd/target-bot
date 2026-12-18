@@ -201,20 +201,25 @@ def _format_candidate_status_message(
     return lang_map[lang]
 
 
-def _dispatch_telegram_message_async(telegram_user_id: int, text: str) -> None:
+def _dispatch_telegram_message_async(
+    telegram_user_id: int,
+    text: str,
+    reply_markup: dict | None = None,
+) -> None:
     token = (os.environ.get("BOT_TOKEN") or "").strip()
     if not token or not telegram_user_id or not text:
         return
 
     def _worker() -> None:
         url = f"https://api.telegram.org/bot{token}/sendMessage"
-        payload = json.dumps(
-            {
-                "chat_id": int(telegram_user_id),
-                "text": text,
-                "disable_web_page_preview": True,
-            }
-        ).encode("utf-8")
+        body: dict[str, object] = {
+            "chat_id": int(telegram_user_id),
+            "text": text,
+            "disable_web_page_preview": True,
+        }
+        if reply_markup:
+            body["reply_markup"] = reply_markup
+        payload = json.dumps(body).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=payload,
@@ -268,9 +273,34 @@ def _schedule_candidate_status_telegram(
     )
     if not text:
         return
+
+    reply_markup = None
+    if new_status == Application.HRStatus.INTERVIEW:
+        lang = application.language if application.language in {"uz", "ru", "en"} else "uz"
+        rsvp_labels = {
+            "uz": ("✅ Kelaman", "🔄 Boshqa vaqt"),
+            "ru": ("✅ Приду", "🔄 Другое время"),
+            "en": ("✅ I'll attend", "🔄 Reschedule"),
+        }
+        confirm_lbl, resched_lbl = rsvp_labels[lang]
+        reply_markup = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": confirm_lbl,
+                        "callback_data": f"interview_rsvp:{application.pk}:confirm",
+                    },
+                    {
+                        "text": resched_lbl,
+                        "callback_data": f"interview_rsvp:{application.pk}:reschedule",
+                    },
+                ]
+            ]
+        }
+
     transaction.on_commit(
-        lambda uid=int(telegram_user_id), msg=text: _dispatch_telegram_message_async(
-            uid, msg
+        lambda uid=int(telegram_user_id), msg=text, rm=reply_markup: _dispatch_telegram_message_async(
+            uid, msg, rm
         )
     )
 

@@ -57,6 +57,7 @@ VACANCY_MENU_BUTTONS = {translate(locale, "vacancies") for locale in LANGUAGES}
 LANGUAGE_MENU_BUTTONS = {translate(locale, "language") for locale in LANGUAGES}
 BRANCH_MENU_BUTTONS = {translate(locale, "branches") for locale in LANGUAGES}
 AI_ASSISTANT_BUTTONS = {translate(locale, "ai_assistant") for locale in LANGUAGES}
+MY_STATUS_BUTTONS = {translate(locale, "my_status") for locale in LANGUAGES}
 BACK_BUTTONS = {translate(locale, "back") for locale in LANGUAGES}
 BACK_TO_MAIN_MENU_BUTTONS = {
     translate(locale, key)
@@ -659,6 +660,210 @@ async def vacancies_menu_handler(message: Message) -> None:
     from bot.app.handlers.applications import set_user_in_main_menu
     set_user_in_main_menu(user_id)
     await show_vacancy_categories(message, language)
+
+
+@router.message(F.text.in_(MY_STATUS_BUTTONS))
+async def my_status_handler(message: Message) -> None:
+    """Show the candidate's live submitted applications and current HR stage."""
+    if message.from_user is None:
+        return
+
+    user_id = message.from_user.id
+    language = await resolve_user_language(user_id)
+    user_branch_options.pop(user_id, None)
+    users_viewing_branch_details.discard(user_id)
+    user_vacancy_states.pop(user_id, None)
+    users_in_ai_chat.discard(user_id)
+    user_ai_chat_history.pop(user_id, None)
+    from bot.app.handlers.applications import set_user_in_main_menu
+    set_user_in_main_menu(user_id)
+
+    from asgiref.sync import sync_to_async
+    from apps.applications.models import Application
+
+    def _fetch_user_apps() -> list[dict[str, str]]:
+        qs = (
+            Application.objects.select_related("vacancy", "vacancy__branch")
+            .filter(
+                applicant__telegram_user_id=user_id,
+                status=Application.Status.SUBMITTED,
+            )
+            .order_by("-submitted_at", "-id")[:5]
+        )
+        rows = []
+        for app in qs:
+            rows.append(
+                {
+                    "id": str(app.pk),
+                    "vacancy": app.vacancy.title if app.vacancy_id else "—",
+                    "branch": (
+                        app.vacancy.branch.name
+                        if app.vacancy_id and app.vacancy.branch_id
+                        else ""
+                    ),
+                    "hr_status": app.hr_status,
+                    "date": (
+                        app.submitted_at.strftime("%d.%m.%Y")
+                        if app.submitted_at
+                        else ""
+                    ),
+                }
+            )
+        return rows
+
+    try:
+        apps = await sync_to_async(_fetch_user_apps)()
+    except DatabaseError:
+        apps = []
+
+    if not apps:
+        await message.answer(
+            translate(language, "my_status_empty"),
+            reply_markup=start_menu(language),
+        )
+        return
+
+    status_labels = {
+        "uz": {
+            "new": "🆕 Yangi (yuborilgan)",
+            "reviewing": "👀 Ko'rib chiqilmoqda",
+            "shortlisted": "🌟 Saralandingiz",
+            "interview": "📅 Suhbat bosqichida",
+            "accepted": "🎉 Qabul qilindi",
+            "rejected": "🙏 Rad etildi",
+        },
+        "ru": {
+            "new": "🆕 Новая (отправлена)",
+            "reviewing": "👀 На рассмотрении",
+            "shortlisted": "🌟 Вы прошли отбор",
+            "interview": "📅 Приглашены на собеседование",
+            "accepted": "🎉 Приняты",
+            "rejected": "🙏 Отклонена",
+        },
+        "en": {
+            "new": "🆕 New (submitted)",
+            "reviewing": "👀 Under review",
+            "shortlisted": "🌟 Shortlisted",
+            "interview": "📅 Interview stage",
+            "accepted": "🎉 Accepted",
+            "rejected": "🙏 Not selected",
+        },
+    }
+    lang_map = status_labels.get(language, status_labels["uz"])
+    lines = [translate(language, "my_status_header"), ""]
+    for item in apps:
+        stage_text = lang_map.get(item["hr_status"], item["hr_status"])
+        branch_part = f" · 📍 {item['branch']}" if item["branch"] else ""
+        date_part = f" ({item['date']})" if item["date"] else ""
+        lines.append(
+            f"🔹 #{item['id']} — {item['vacancy']}{branch_part}{date_part}\n"
+            f"    Holat: {stage_text}"
+            if language == "uz"
+            else f"🔹 #{item['id']} — {item['vacancy']}{branch_part}{date_part}\n"
+            f"    Статус: {stage_text}"
+            if language == "ru"
+            else f"🔹 #{item['id']} — {item['vacancy']}{branch_part}{date_part}\n"
+            f"    Status: {stage_text}"
+        )
+
+    await message.answer(
+        "\n\n".join(lines),
+        reply_markup=start_menu(language),
+    )
+
+
+@router.callback_query(F.data.startswith("interview_rsvp:"))
+@ensure_callback_answer
+async def interview_rsvp_callback(callback: CallbackQuery) -> None:
+    """Handle candidate's ✅ Confirm / 🔄 Reschedule click on interview invite."""
+    if callback.from_user is None or callback.message is None:
+        return
+    parts = (callback.data or "").split(":")
+    if len(parts) != 3:
+        return
+    try:
+        app_id = int(parts[1])
+    except ValueError:
+        return
+    decision = parts[2]
+    if decision not in {"confirm", "reschedule"}:
+        return
+
+    user_id = callback.from_user.id
+    language = await resolve_user_language(user_id)
+
+    from asgiref.sync import sync_to_async
+    from django.conf import settings as django_settings
+    from apps.applications.models import (
+        Application,
+        ApplicationStatusHistory,
+        InAppNotification,
+    )
+
+    def _record_rsvp() -> bool:
+        app = (
+            Application.objects.select_related("applicant", "vacancy")
+            .filter(pk=app_id, applicant__telegram_user_id=user_id)
+            .first()
+        )
+        if app is None:
+            return False
+        note = (
+            "✅ Nomzod suhbatga kelishini tasdiqladi"
+            if decision == "confirm"
+            else "🔄 Nomzod suhbat uchun boshqa vaqt so'radi"
+        )
+        ApplicationStatusHistory.objects.create(
+            application=app,
+            old_status=app.hr_status,
+            new_status=app.hr_status,
+            changed_by=None,
+            comment=note,
+        )
+        candidate_name = " ".join(
+            filter(None, (app.applicant.first_name, app.applicant.last_name))
+        ).strip() or app.applicant.username or "Nomzod"
+        recipient_ids = {django_settings.PLATFORM_OWNER_USER_ID}
+        if app.assigned_hr_id:
+            recipient_ids.add(app.assigned_hr_id)
+        for rid in recipient_ids:
+            InAppNotification.objects.create(
+                recipient_id=rid,
+                application=app,
+                event_type=InAppNotification.EventType.NEW_APPLICATION,
+                title=(
+                    "Suhbat tasdiqlandi ✅"
+                    if decision == "confirm"
+                    else "Boshqa vaqt so'raldi 🔄"
+                ),
+                message=f"{candidate_name} — {app.vacancy.title} ({note})",
+                action_url=f"/applications/{app.pk}",
+            )
+        return True
+
+    await clear_inline_keyboard(callback.message)
+    try:
+        await sync_to_async(_record_rsvp)()
+    except Exception as exc:
+        logger.warning("Failed to record interview RSVP: %s", exc)
+
+    replies = {
+        "confirm": {
+            "uz": "✅ Rahmat! Suhbatga kelishingiz HR jamoamizga yetkazildi. Sizni kutamiz!",
+            "ru": "✅ Спасибо! Ваше подтверждение передано нашей HR-команде. Ждём вас!",
+            "en": "✅ Thank you! Your attendance confirmation has been shared with our HR team. We look forward to meeting you!",
+        },
+        "reschedule": {
+            "uz": "🔄 Tushunarli! Boshqa qulay vaqt so'rovingiz HR jamoamizga yetkazildi — tez orada siz bilan bog'lanishadi.",
+            "ru": "🔄 Поняли! Ваш запрос на другое время передан HR-команде — с вами скоро свяжутся.",
+            "en": "🔄 Got it! Your reschedule request has been sent to our HR team — they will reach out shortly.",
+        },
+    }
+    await callback.answer()
+    await callback.message.answer(
+        replies[decision].get(language, replies[decision]["uz"]),
+        reply_markup=start_menu(language),
+    )
 
 
 @router.message(Command("help"))

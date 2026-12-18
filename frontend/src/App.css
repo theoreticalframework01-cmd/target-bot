@@ -6339,3 +6339,217 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   TARGET SPATIAL 3D — FLOATING GLASS & TACTILE DEPTH SYSTEM
+   ========================================================= */
+body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(236, 45, 55, 0.075), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(11, 29, 49, 0.08), transparent 38%),
+    radial-gradient(circle at 50% 95%, rgba(37, 99, 235, 0.055), transparent 40%),
+    #eef3f9;
+  background-attachment: fixed;
+}
+
+.app-shell {
+  background: transparent;
+}
+
+/* Floating 3D Glass Sidebar (Desktop) */
+@media (min-width: 1025px) {
+  .sidebar {
+    margin: 14px 0 14px 14px;
+    height: calc(100vh - 28px);
+    border-radius: 26px;
+    background: linear-gradient(
+      165deg,
+      rgba(11, 29, 49, 0.96) 0%,
+      rgba(15, 39, 66, 0.94) 55%,
+      rgba(10, 24, 42, 0.97) 100%
+    );
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 24px 54px -18px rgba(11, 29, 49, 0.48),
+      0 8px 20px -8px rgba(11, 29, 49, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+}
+
+.sidebar__link {
+  border-radius: 14px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sidebar__link:hover {
+  transform: translateX(3px);
+}
+
+.sidebar__link--active {
+  background: linear-gradient(135deg, #ec2d37 0%, #c81d27 100%) !important;
+  box-shadow:
+    0 10px 22px -6px rgba(236, 45, 55, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+/* Floating Frosted-Glass Topbar */
+.topbar {
+  margin: 14px 18px 4px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 34px -14px rgba(11, 29, 49, 0.14),
+    0 4px 12px -4px rgba(11, 29, 49, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    margin: 8px 10px 2px;
+    border-radius: 18px;
+  }
+}
+
+/* 3D Tactile Depth Cards across Dashboard, Analytics, Applications, Profile */
+.stat-card,
+.analytics-kpi-card,
+.analytics-card,
+.dashboard__panel,
+.applications-page__panel,
+.profile-page__card,
+.profile-pin-card,
+.vacancy-card,
+.branch-card,
+.mobile-app-card,
+.application-detail__card,
+.kanban-card {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(250, 252, 255, 0.92) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 14px 32px -14px rgba(11, 29, 49, 0.12),
+    0 4px 10px -4px rgba(11, 29, 49, 0.05),
+    0 0 0 1px rgba(15, 39, 66, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stat-card:hover,
+.analytics-kpi-card:hover,
+.analytics-card:hover,
+.kanban-card:hover,
+.vacancy-card:hover,
+.branch-card:hover,
+.mobile-app-card:hover {
+  transform: translateY(-4px) scale(1.005);
+  box-shadow:
+    0 22px 42px -16px rgba(11, 29, 49, 0.18),
+    0 8px 18px -6px rgba(11, 29, 49, 0.08),
+    0 0 0 1px rgba(236, 45, 55, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 3D Floating Columns in Bosqichlar (Kanban) */
+.kanban-column {
+  background: rgba(245, 248, 253, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 12px 26px -14px rgba(11, 29, 49, 0.11),
+    0 0 0 1px rgba(15, 39, 66, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 3D Tactile Buttons */
+.btn-3d-primary,
+.topbar__ai-btn,
+.kanban-card__next-btn,
+.analytics-period-pill--active,
+.view-mode-toggle__btn--active {
+  box-shadow:
+    0 10px 20px -8px rgba(11, 29, 49, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s ease;
+}
+
+.btn-3d-primary:hover,
+.topbar__ai-btn:hover,
+.kanban-card__next-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 26px -8px rgba(11, 29, 49, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-3d-primary:active,
+.topbar__ai-btn:active,
+.kanban-card__next-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Floating 3D Glass Mobile Dock */
+@media (max-width: 1024px) {
+  .mobile-bottom-nav {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    border-radius: 24px !important;
+    background: rgba(11, 29, 49, 0.9) !important;
+    backdrop-filter: blur(22px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow:
+      0 20px 44px -10px rgba(11, 29, 49, 0.52),
+      0 6px 16px -4px rgba(11, 29, 49, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    padding: 6px 8px !important;
+  }
+
+  .mobile-bottom-nav__item {
+    color: rgba(255, 255, 255, 0.72) !important;
+    border-radius: 16px !important;
+  }
+
+  .mobile-bottom-nav__item--active {
+    background: linear-gradient(135deg, #ec2d37 0%, #c81d27 100%) !important;
+    color: #ffffff !important;
+    box-shadow:
+      0 8px 18px -4px rgba(236, 45, 55, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+
+  .workspace {
+    padding-bottom: 98px !important;
+  }
+}
+
+/* 3D Glass Login Card */
+.login-card {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 28px 60px -20px rgba(11, 29, 49, 0.25),
+    0 10px 24px -10px rgba(11, 29, 49, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}

@@ -69,7 +69,13 @@ async def main() -> None:
     dispatcher.include_router(hr_admin_router)
     dispatcher.include_router(router)
     dispatcher.include_router(applications_router)
-    await dispatcher.start_polling(bot)
+    from bot.app.services.candidate_extras import draft_reminder_loop
+
+    reminder_task = asyncio.create_task(draft_reminder_loop(bot))
+    try:
+        await dispatcher.start_polling(bot)
+    finally:
+        reminder_task.cancel()
 
 
 if __name__ == "__main__":
