@@ -829,11 +829,41 @@ export async function handleDemoApiRequest<T>(
     } as T
   }
 
+  const candDetailMatch = pathname.match(/^\/api\/candidates\/(\d+)\/$/)
+  if (candDetailMatch) {
+    const id = Number(candDetailMatch[1])
+    const app = demoApplications.find((a) => a.id === id) ?? demoApplications[0]
+    return {
+      id: app.id,
+      full_name: app.candidate_name,
+      telegram_user_id: app.telegram_user_id,
+      web_identifier: null,
+      username: app.username,
+      application_count: 1,
+      created_at: app.submitted_at,
+      updated_at: app.submitted_at,
+    } as T
+  }
+
+  const vacDetailMatch = pathname.match(/^\/api\/vacancies\/(\d+)\/$/)
+  if (vacDetailMatch) {
+    const id = Number(vacDetailMatch[1])
+    const vac = demoVacancies.find((v) => v.id === id) ?? demoVacancies[0]
+    return vac as T
+  }
+
   if (pathname === '/api/ai/status/') {
+    const counts = computeStatusCounts()
     return {
       configured: true,
       provider: 'Google Gemini AI (Demo)',
       model: 'gemini-3.5-flash-lite',
+      stats: {
+        total_applications: demoApplications.length,
+        new_applications: counts.new,
+        active_vacancies: demoVacancies.length,
+        active_branches: demoBranches.length,
+      },
     } as T
   }
 

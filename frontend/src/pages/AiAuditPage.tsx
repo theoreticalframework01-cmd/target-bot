@@ -487,7 +487,7 @@ export function AiAuditPage() {
               <h1>{copy.welcomeTitle}</h1>
               <p>{copy.welcomeSubtitle}</p>
 
-              {status && (
+              {status?.stats && (
                 <div className="ai-chat-db-pill">
                   <Database size={14} />
                   <span>
