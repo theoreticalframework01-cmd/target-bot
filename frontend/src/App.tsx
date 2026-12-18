@@ -294,7 +294,12 @@ function App() {
         />} />
         <Route
           path="/profile"
-          element={<ProfilePage user={user as CurrentUser} />}
+          element={
+            <ProfilePage
+              user={user as CurrentUser}
+              onUserUpdated={(updated) => setUser(updated)}
+            />
+          }
         />
         <Route
           path="/applications"

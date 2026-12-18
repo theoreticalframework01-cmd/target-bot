@@ -12,23 +12,59 @@ import { ApplicationTable } from '../components/ApplicationTable'
 import { KanbanBoard } from '../components/KanbanBoard'
 import { useLanguage } from '../i18n'
 
-const statusOptions = [
-  { value: '', label: 'Barcha holatlar' },
-  { value: 'new', label: 'Yangi' },
-  { value: 'reviewing', label: 'Ko‘rib chiqilmoqda' },
-  { value: 'shortlisted', label: 'Saralangan' },
-  { value: 'interview', label: 'Suhbat' },
-  { value: 'accepted', label: 'Qabul qilingan' },
-  { value: 'rejected', label: 'Rad etilgan' },
-]
+const STATUS_OPTIONS_BY_LANG = {
+  uz: [
+    { value: '', label: 'Barcha holatlar' },
+    { value: 'new', label: 'Yangi' },
+    { value: 'reviewing', label: "Ko'rib chiqilmoqda" },
+    { value: 'shortlisted', label: 'Saralangan' },
+    { value: 'interview', label: 'Suhbat' },
+    { value: 'accepted', label: 'Qabul qilingan' },
+    { value: 'rejected', label: 'Rad etilgan' },
+  ],
+  ru: [
+    { value: '', label: 'Все статусы' },
+    { value: 'new', label: 'Новые' },
+    { value: 'reviewing', label: 'На рассмотрении' },
+    { value: 'shortlisted', label: 'Отобраны' },
+    { value: 'interview', label: 'Собеседование' },
+    { value: 'accepted', label: 'Приняты' },
+    { value: 'rejected', label: 'Отклонены' },
+  ],
+  en: [
+    { value: '', label: 'All statuses' },
+    { value: 'new', label: 'New' },
+    { value: 'reviewing', label: 'Reviewing' },
+    { value: 'shortlisted', label: 'Shortlisted' },
+    { value: 'interview', label: 'Interview' },
+    { value: 'accepted', label: 'Accepted' },
+    { value: 'rejected', label: 'Rejected' },
+  ],
+}
 
-const reviewStatusOptions = [
-  { value: '', label: 'Barcha ko‘rib chiqish holatlar' },
-  { value: 'new', label: 'Yangi' },
-  { value: 'reviewed', label: 'Ko‘rib chiqildi' },
-  { value: 'deferred', label: 'Keyinroq' },
-  { value: 'not_reviewed', label: 'Ko‘rib chiqilmadi' },
-]
+const REVIEW_OPTIONS_BY_LANG = {
+  uz: [
+    { value: '', label: "Barcha ko'rib chiqish holatlari" },
+    { value: 'new', label: 'Yangi' },
+    { value: 'reviewed', label: "Ko'rib chiqildi" },
+    { value: 'deferred', label: 'Keyinroq' },
+    { value: 'not_reviewed', label: "Ko'rib chiqilmadi" },
+  ],
+  ru: [
+    { value: '', label: 'Все статусы проверки' },
+    { value: 'new', label: 'Новые' },
+    { value: 'reviewed', label: 'Проверено' },
+    { value: 'deferred', label: 'Отложено' },
+    { value: 'not_reviewed', label: 'Не проверено' },
+  ],
+  en: [
+    { value: '', label: 'All review statuses' },
+    { value: 'new', label: 'New' },
+    { value: 'reviewed', label: 'Reviewed' },
+    { value: 'deferred', label: 'Deferred' },
+    { value: 'not_reviewed', label: 'Not reviewed' },
+  ],
+}
 
 export function ApplicationsPage() {
   const { t, language } = useLanguage()
@@ -160,7 +196,13 @@ export function ApplicationsPage() {
               onClick={() => setViewMode('kanban')}
             >
               <Kanban size={15} />
-              <span>Kanban</span>
+              <span>
+                {language === 'ru'
+                  ? 'Этапы'
+                  : language === 'en'
+                    ? 'Stages'
+                    : 'Bosqichlar'}
+              </span>
             </button>
           </div>
           <button
@@ -190,7 +232,7 @@ export function ApplicationsPage() {
             value={reviewStatus}
             onChange={(event) => setReviewStatus(event.target.value)}
           >
-            {reviewStatusOptions.map((option) => (
+            {REVIEW_OPTIONS_BY_LANG[language].map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -198,9 +240,9 @@ export function ApplicationsPage() {
           </select>
         </label>
         <label>
-          <span>Holat</span>
+          <span>{t('apps_hr_status')}</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            {statusOptions.map((option) => (
+            {STATUS_OPTIONS_BY_LANG[language].map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -208,15 +250,27 @@ export function ApplicationsPage() {
           </select>
         </label>
         <label>
-          <span>Vakansiya ID</span>
+          <span>
+            {language === 'ru'
+              ? 'ID вакансии'
+              : language === 'en'
+                ? 'Vacancy ID'
+                : 'Vakansiya ID'}
+          </span>
           <input
             value={vacancy}
             onChange={(event) => setVacancy(event.target.value)}
             inputMode="numeric"
-            placeholder="Masalan: 12"
+            placeholder={
+              language === 'ru'
+                ? 'Например: 12'
+                : language === 'en'
+                  ? 'e.g. 12'
+                  : 'Masalan: 12'
+            }
           />
         </label>
-        <button type="submit">Qidirish</button>
+        <button type="submit">{t('common_search')}</button>
       </form>
 
       <div className="applications-page__panel">

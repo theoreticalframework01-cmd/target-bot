@@ -274,7 +274,19 @@ export function Topbar({
           <TargetLogo compact />
           <div className="topbar__account-copy">
             <strong>{userName}</strong>
-            <span>{isOwner ? 'Platforma egasi' : 'HR xodim'}</span>
+            <span>
+              {isOwner
+                ? language === 'ru'
+                  ? 'Владелец платформы'
+                  : language === 'en'
+                    ? 'Platform Owner'
+                    : 'Platforma egasi'
+                : language === 'ru'
+                  ? 'HR специалист'
+                  : language === 'en'
+                    ? 'HR Admin'
+                    : 'HR xodim'}
+            </span>
           </div>
           <button
             className="topbar__account-trigger"
@@ -295,7 +307,19 @@ export function Topbar({
             >
               <div className="topbar__account-menu-header">
                 <strong>{userName}</strong>
-                <span>{isOwner ? 'Platforma egasi' : 'HR xodim'}</span>
+                <span>
+                  {isOwner
+                    ? language === 'ru'
+                      ? 'Владелец платформы'
+                      : language === 'en'
+                        ? 'Platform Owner'
+                        : 'Platforma egasi'
+                    : language === 'ru'
+                      ? 'HR специалист'
+                      : language === 'en'
+                        ? 'HR Admin'
+                        : 'HR xodim'}
+                </span>
               </div>
               <button
                 type="button"
@@ -303,26 +327,40 @@ export function Topbar({
                 onClick={() => navigateFromMenu('/profile')}
               >
                 <UserRound size={17} />
-                Mening profilim
+                {language === 'ru'
+                  ? 'Мой профиль'
+                  : language === 'en'
+                    ? 'My profile'
+                    : 'Mening profilim'}
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => navigateFromMenu('/settings')}
-              >
-                <Settings size={17} />
-                Sozlamalar
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled
-                title="Parolni o‘zgartirish API hali mavjud emas"
-              >
-                <KeyRound size={17} />
-                Parolni o‘zgartirish
-                <span>API mavjud emas</span>
-              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => navigateFromMenu('/settings')}
+                >
+                  <Settings size={17} />
+                  {language === 'ru'
+                    ? 'Настройки'
+                    : language === 'en'
+                      ? 'Settings'
+                      : 'Sozlamalar'}
+                </button>
+              )}
+              {isOwner && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => navigateFromMenu('/profile')}
+                >
+                  <KeyRound size={17} />
+                  {language === 'ru'
+                    ? 'Логин и пароль'
+                    : language === 'en'
+                      ? 'Login & password'
+                      : "Login va parolni o'zgartirish"}
+                </button>
+              )}
               <div className="topbar__account-menu-divider" />
               <button
                 type="button"
@@ -334,7 +372,11 @@ export function Topbar({
                 }}
               >
                 <LogOut size={17} />
-                Tizimdan chiqish
+                {language === 'ru'
+                  ? 'Выйти'
+                  : language === 'en'
+                    ? 'Sign out'
+                    : 'Tizimdan chiqish'}
               </button>
             </div>
           )}

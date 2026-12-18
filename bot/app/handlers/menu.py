@@ -661,9 +661,10 @@ async def vacancies_menu_handler(message: Message) -> None:
     await show_vacancy_categories(message, language)
 
 
+@router.message(Command("help"))
 @router.message(F.text.in_(AI_ASSISTANT_BUTTONS))
 async def ai_assistant_handler(message: Message) -> None:
-    """Enter Target AI Assistant Q&A mode."""
+    """Enter Target AI Assistant Q&A mode via button or /help command."""
     if message.from_user is None:
         return
 
@@ -1005,9 +1006,14 @@ async def menu_handler(message: Message) -> None:
         await show_main_menu(message, language)
         return
 
-    if user_id in users_in_ai_chat:
+    if text.strip() and not text.strip().startswith("/"):
         from bot.app.services.bot_ai import ask_target_bot_ai
 
+        reply_kb = (
+            section_menu(language)
+            if user_id in users_in_ai_chat
+            else start_menu(language)
+        )
         try:
             await message.bot.send_chat_action(message.chat.id, "typing")
         except Exception:
@@ -1025,7 +1031,7 @@ async def menu_handler(message: Message) -> None:
         if not reply_text:
             await message.answer(
                 translate(language, "ai_assistant_unavailable"),
-                reply_markup=section_menu(language),
+                reply_markup=reply_kb,
             )
             return
 
@@ -1039,7 +1045,7 @@ async def menu_handler(message: Message) -> None:
         user_ai_chat_history[user_id] = updated_history
         await message.answer(
             reply_text,
-            reply_markup=section_menu(language),
+            reply_markup=reply_kb,
         )
 
 

@@ -9,7 +9,13 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import (
+    authenticate,
+    get_user_model,
+    login,
+    logout,
+    update_session_auth_hash,
+)
 from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.db.models import Count, Q
@@ -128,7 +134,7 @@ def logout_view(request):
     return Response({"detail": "Tizimdan chiqildi."})
 
 
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @authentication_classes([SessionAuthentication])
 @permission_classes([])
 def me_view(request):
@@ -137,7 +143,73 @@ def me_view(request):
             {"detail": "Otirilgan sessiya mavjud emas."},
             status=status.HTTP_401_UNAUTHORIZED,
         )
-    return Response(CurrentUserSerializer(request.user).data)
+    if request.method == "GET":
+        return Response(CurrentUserSerializer(request.user).data)
+
+    if not is_platform_owner(request.user):
+        return Response(
+            {"detail": "Faqat platforma egasi profil va login/parolni tahrirlay oladi."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    user = request.user
+    UserModel = get_user_model()
+    updated_fields: list[str] = []
+
+    if "first_name" in request.data:
+        user.first_name = str(request.data.get("first_name") or "").strip()[:150]
+        updated_fields.append("first_name")
+    if "last_name" in request.data:
+        user.last_name = str(request.data.get("last_name") or "").strip()[:150]
+        updated_fields.append("last_name")
+    if "email" in request.data:
+        user.email = str(request.data.get("email") or "").strip()[:254]
+        updated_fields.append("email")
+    if "username" in request.data:
+        new_username = str(request.data.get("username") or "").strip()
+        if len(new_username) < 3:
+            return Response(
+                {"detail": "Login kamida 3 ta belgidan iborat bo'lishi kerak."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if (
+            new_username != user.username
+            and UserModel.objects.exclude(pk=user.pk)
+            .filter(username__iexact=new_username)
+            .exists()
+        ):
+            return Response(
+                {"detail": "Bu login allaqachon band."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.username = new_username
+        updated_fields.append("username")
+
+    new_password = str(request.data.get("password") or "")
+    password_changed = False
+    if new_password:
+        if len(new_password) < 6:
+            return Response(
+                {"detail": "Parol kamida 6 ta belgidan iborat bo'lishi kerak."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(new_password)
+        updated_fields.append("password")
+        password_changed = True
+
+    if updated_fields:
+        user.save(update_fields=updated_fields)
+        if password_changed:
+            update_session_auth_hash(request._request, user)
+        AuditLog.objects.create(
+            actor=user,
+            action="owner_profile_updated",
+            object_type="User",
+            object_id=str(user.pk),
+            description=", ".join(updated_fields),
+        )
+
+    return Response(CurrentUserSerializer(user).data)
 
 
 def _application_queryset(request):

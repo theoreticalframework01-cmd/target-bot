@@ -86,7 +86,9 @@ function formatShortDate(iso: string): string {
   if (!iso) return ''
   try {
     const d = new Date(iso)
-    return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' })
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    return `${dd}.${mm}.${d.getFullYear()}`
   } catch {
     return iso.slice(0, 10)
   }

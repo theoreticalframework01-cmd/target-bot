@@ -72,7 +72,7 @@ describe('Topbar account menu', () => {
     expect(screen.getByText('Sozlamalar sahifasi')).toBeTruthy()
   })
 
-  it('does not enable password change without a backend API', async () => {
+  it('shows enabled login and password management for the platform owner', async () => {
     const user = userEvent.setup()
     renderTopbar()
 
@@ -80,10 +80,10 @@ describe('Topbar account menu', () => {
     expect(
       (
         screen.getByRole('menuitem', {
-          name: /Parolni o‘zgartirish/,
+          name: /Login va parolni o'zgartirish/,
         }) as HTMLButtonElement
       ).disabled,
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it('logs out only when Logout is explicitly selected', async () => {

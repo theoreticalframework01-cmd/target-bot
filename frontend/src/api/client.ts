@@ -91,6 +91,19 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   return apiFetch<CurrentUser>('/api/me/')
 }
 
+export async function updateOwnProfile(input: {
+  first_name?: string
+  last_name?: string
+  username?: string
+  email?: string
+  password?: string
+}): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>('/api/me/', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
 export async function getDashboard(period = '30'): Promise<DashboardData> {
   return apiFetch<DashboardData>(
     `/api/dashboard/?period=${encodeURIComponent(period)}`,

@@ -24,18 +24,21 @@ async def register_candidate_commands(bot: Bot) -> None:
     descriptions = {
         "uz": (
             "Bosh menyuni ochish",
+            "🤖 AI Maslahatchi — savol berish",
             "Tugallanmagan anketani qayta boshlash",
             "Umumiy e’lonlardan voz kechish",
             "Umumiy e’lonlarga obuna bo‘lish",
         ),
         "ru": (
             "Открыть главное меню",
+            "🤖 AI Консультант — задать вопрос",
             "Перезапустить незавершённую анкету",
             "Отказаться от общих объявлений",
             "Подписаться на общие объявления",
         ),
         "en": (
             "Open the main menu",
+            "🤖 AI Assistant — ask a question",
             "Restart the unfinished application",
             "Opt out of general announcements",
             "Opt in to general announcements",
@@ -43,18 +46,20 @@ async def register_candidate_commands(bot: Bot) -> None:
     }
     default_commands = [
         BotCommand(command="start", description=descriptions["en"][0]),
-        BotCommand(command="restart", description=descriptions["en"][1]),
-        BotCommand(command="announcements_off", description=descriptions["en"][2]),
-        BotCommand(command="announcements_on", description=descriptions["en"][3]),
+        BotCommand(command="help", description=descriptions["en"][1]),
+        BotCommand(command="restart", description=descriptions["en"][2]),
+        BotCommand(command="announcements_off", description=descriptions["en"][3]),
+        BotCommand(command="announcements_on", description=descriptions["en"][4]),
     ]
     await bot.set_my_commands(default_commands)
     for language, command_descriptions in descriptions.items():
         await bot.set_my_commands(
             [
                 BotCommand(command="start", description=command_descriptions[0]),
-                BotCommand(command="restart", description=command_descriptions[1]),
-                BotCommand(command="announcements_off", description=command_descriptions[2]),
-                BotCommand(command="announcements_on", description=command_descriptions[3]),
+                BotCommand(command="help", description=command_descriptions[1]),
+                BotCommand(command="restart", description=command_descriptions[2]),
+                BotCommand(command="announcements_off", description=command_descriptions[3]),
+                BotCommand(command="announcements_on", description=command_descriptions[4]),
             ],
             language_code=language,
         )

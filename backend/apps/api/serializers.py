@@ -48,7 +48,12 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         return is_platform_owner(obj)
 
     def get_full_name(self, obj):
-        return " ".join(filter(None, (obj.first_name, obj.last_name))).strip() or obj.username
+        name = " ".join(filter(None, (obj.first_name, obj.last_name))).strip()
+        if name:
+            return name
+        if is_platform_owner(obj):
+            return "Sayfulloh"
+        return obj.username
 
     def get_permissions(self, obj):
         return sorted(obj.get_all_permissions())
@@ -304,7 +309,12 @@ class EmployeeSerializer(serializers.ModelSerializer):
         read_only_fields = ("is_superuser", "permissions")
 
     def get_full_name(self, obj):
-        return " ".join(filter(None, (obj.first_name, obj.last_name))).strip() or obj.username
+        name = " ".join(filter(None, (obj.first_name, obj.last_name))).strip()
+        if name:
+            return name
+        if is_platform_owner(obj):
+            return "Sayfulloh"
+        return obj.username
 
     def get_permissions(self, obj):
         return sorted(obj.get_all_permissions())
