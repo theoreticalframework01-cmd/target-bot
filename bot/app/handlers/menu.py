@@ -56,6 +56,7 @@ ABOUT_BUTTONS = {translate(locale, "about") for locale in LANGUAGES}
 VACANCY_MENU_BUTTONS = {translate(locale, "vacancies") for locale in LANGUAGES}
 LANGUAGE_MENU_BUTTONS = {translate(locale, "language") for locale in LANGUAGES}
 BRANCH_MENU_BUTTONS = {translate(locale, "branches") for locale in LANGUAGES}
+AI_ASSISTANT_BUTTONS = {translate(locale, "ai_assistant") for locale in LANGUAGES}
 BACK_BUTTONS = {translate(locale, "back") for locale in LANGUAGES}
 BACK_TO_MAIN_MENU_BUTTONS = {
     translate(locale, key)
@@ -71,6 +72,8 @@ user_branch_options: dict[int, dict[str, int]] = {}
 users_viewing_branch_details: set[int] = set()
 user_vacancy_states: dict[int, dict[str, object]] = {}
 pending_restart_active: dict[int, bool] = {}
+users_in_ai_chat: set[int] = set()
+user_ai_chat_history: dict[int, list[dict[str, str]]] = {}
 
 
 def get_user_language(user_id: int) -> str:
@@ -400,6 +403,8 @@ async def start_handler(message: Message) -> None:
     users_viewing_branch_details.discard(user_id)
     user_vacancy_states.pop(user_id, None)
     pending_restart_active.pop(user_id, None)
+    users_in_ai_chat.discard(user_id)
+    user_ai_chat_history.pop(user_id, None)
     from bot.app.handlers.applications import set_user_in_main_menu
     set_user_in_main_menu(user_id)
     language = get_user_language(user_id)
@@ -623,6 +628,8 @@ async def about_handler(message: Message) -> None:
     user_branch_options.pop(message.from_user.id, None)
     users_viewing_branch_details.discard(message.from_user.id)
     user_vacancy_states.pop(message.from_user.id, None)
+    users_in_ai_chat.discard(message.from_user.id)
+    user_ai_chat_history.pop(message.from_user.id, None)
     from bot.app.handlers.applications import set_user_in_main_menu
     set_user_in_main_menu(message.from_user.id)
     language = await resolve_user_language(message.from_user.id)
@@ -647,9 +654,32 @@ async def vacancies_menu_handler(message: Message) -> None:
     language = await resolve_user_language(user_id)
     user_branch_options.pop(user_id, None)
     users_viewing_branch_details.discard(user_id)
+    users_in_ai_chat.discard(user_id)
+    user_ai_chat_history.pop(user_id, None)
     from bot.app.handlers.applications import set_user_in_main_menu
     set_user_in_main_menu(user_id)
     await show_vacancy_categories(message, language)
+
+
+@router.message(F.text.in_(AI_ASSISTANT_BUTTONS))
+async def ai_assistant_handler(message: Message) -> None:
+    """Enter Target AI Assistant Q&A mode."""
+    if message.from_user is None:
+        return
+
+    user_id = message.from_user.id
+    language = await resolve_user_language(user_id)
+    user_branch_options.pop(user_id, None)
+    users_viewing_branch_details.discard(user_id)
+    user_vacancy_states.pop(user_id, None)
+    from bot.app.handlers.applications import set_user_in_main_menu
+    set_user_in_main_menu(user_id)
+    users_in_ai_chat.add(user_id)
+    user_ai_chat_history[user_id] = []
+    await message.answer(
+        translate(language, "ai_assistant_intro"),
+        reply_markup=section_menu(language),
+    )
 
 
 @router.message(F.text)
@@ -727,6 +757,8 @@ async def menu_handler(message: Message) -> None:
         user_branch_options.pop(user_id, None)
         users_viewing_branch_details.discard(user_id)
         user_vacancy_states.pop(user_id, None)
+        users_in_ai_chat.discard(user_id)
+        user_ai_chat_history.pop(user_id, None)
         await show_main_menu(message, language)
         return
 
@@ -942,6 +974,8 @@ async def menu_handler(message: Message) -> None:
 
     if text in BRANCH_MENU_BUTTONS:
         user_vacancy_states.pop(user_id, None)
+        users_in_ai_chat.discard(user_id)
+        user_ai_chat_history.pop(user_id, None)
         await show_branch_list(message, language)
         return
 
@@ -949,6 +983,8 @@ async def menu_handler(message: Message) -> None:
         user_branch_options.pop(user_id, None)
         users_viewing_branch_details.discard(user_id)
         user_vacancy_states.pop(user_id, None)
+        users_in_ai_chat.discard(user_id)
+        user_ai_chat_history.pop(user_id, None)
         await message.answer(
             translate(language, "choose_language"),
             reply_markup=language_menu(language),
@@ -956,12 +992,55 @@ async def menu_handler(message: Message) -> None:
         return
 
     if text in BACK_BUTTONS:
+        if user_id in users_in_ai_chat:
+            users_in_ai_chat.discard(user_id)
+            user_ai_chat_history.pop(user_id, None)
+            await show_main_menu(message, language)
+            return
         if user_id in users_viewing_branch_details:
             await show_branch_list(message, language)
             return
         if user_id in user_branch_options:
             user_branch_options.pop(user_id, None)
         await show_main_menu(message, language)
+        return
+
+    if user_id in users_in_ai_chat:
+        from bot.app.services.bot_ai import ask_target_bot_ai
+
+        try:
+            await message.bot.send_chat_action(message.chat.id, "typing")
+        except Exception:
+            pass
+        history = user_ai_chat_history.get(user_id, [])
+        try:
+            reply_text = await ask_target_bot_ai(
+                text,
+                language=language,
+                history=history,
+            )
+        except Exception:
+            reply_text = ""
+
+        if not reply_text:
+            await message.answer(
+                translate(language, "ai_assistant_unavailable"),
+                reply_markup=section_menu(language),
+            )
+            return
+
+        updated_history = (
+            history
+            + [
+                {"role": "user", "text": text},
+                {"role": "model", "text": reply_text},
+            ]
+        )[-10:]
+        user_ai_chat_history[user_id] = updated_history
+        await message.answer(
+            reply_text,
+            reply_markup=section_menu(language),
+        )
 
 
 def _callback_message(callback: CallbackQuery, text: str) -> SimpleNamespace:

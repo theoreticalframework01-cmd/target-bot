@@ -31,6 +31,17 @@ TRANSLATIONS = {
         "about": "🏢 Biz haqimizda",
         "branches": "📍 Filiallar",
         "vacancies": "💼 Ish o'rinlari",
+        "ai_assistant": "🤖 AI Maslahatchi",
+        "ai_assistant_intro": (
+            "🤖 Assalomu alaykum! Men Target International School AI Maslahatchisiman.\n\n"
+            "Maktabimiz, filiallarimiz, ochiq ish o'rinlari, talablar yoki ariza topshirish tartibi bo'yicha istalgan savolingizni yozing — darhol javob beraman!\n\n"
+            "💡 Masalan:\n"
+            "• «Ingliz tili o'qituvchisi uchun qaysi filiallarda vakansiya bor?»\n"
+            "• «Amaliyot o'tash uchun nima kerak?»\n"
+            "• «Tinchlik filiali qayerda joylashgan?»"
+        ),
+        "ai_assistant_thinking": "🤖 Target AI javob tayyorlamoqda...",
+        "ai_assistant_unavailable": "Kechirasiz, AI Maslahatchi hozir vaqtincha band. Bir ozdan so'ng qayta urinib ko'ring yoki asosiy menyudan foydalaning.",
         "vacancies_reserve_coming_soon": "Bu bo'lim tez orada ishga tushadi.",
         "vacancies_talent_coming_soon": (
             "🌟 Iste'dodlar zaxirasi bo'limi tez orada ishga tushadi. "
@@ -95,6 +106,17 @@ TRANSLATIONS = {
         "about": "🏢 О нас",
         "branches": "📍 Филиалы",
         "vacancies": "💼 Вакансии",
+        "ai_assistant": "🤖 AI Консультант",
+        "ai_assistant_intro": (
+            "🤖 Здравствуйте! Я AI-консультант Target International School.\n\n"
+            "Задайте любой вопрос о нашей школе, филиалах, открытых вакансиях, требованиях или подаче заявки — отвечу сразу!\n\n"
+            "💡 Например:\n"
+            "• «В каких филиалах есть вакансия учителя английского?»\n"
+            "• «Как попасть на стажировку?»\n"
+            "• «Где находятся ваши филиалы?»"
+        ),
+        "ai_assistant_thinking": "🤖 Target AI готовит ответ...",
+        "ai_assistant_unavailable": "Извините, AI-консультант сейчас временно занят. Попробуйте чуть позже или воспользуйтесь главным меню.",
         "vacancies_reserve_coming_soon": "Этот раздел скоро заработает.",
         "vacancies_talent_coming_soon": (
             "🌟 Раздел «Резерв талантов» скоро заработает. "
@@ -159,6 +181,17 @@ TRANSLATIONS = {
         "about": "🏢 About us",
         "branches": "📍 Branches",
         "vacancies": "💼 Vacancies",
+        "ai_assistant": "🤖 AI Assistant",
+        "ai_assistant_intro": (
+            "🤖 Hello! I am the Target International School AI Assistant.\n\n"
+            "Ask me anything about our school, branches, open vacancies, requirements, or how to apply — I'll reply right away!\n\n"
+            "💡 For example:\n"
+            "• \"Which branches have open English teacher roles?\"\n"
+            "• \"How can I apply for an internship?\"\n"
+            "• \"Where are your branches located?\""
+        ),
+        "ai_assistant_thinking": "🤖 Target AI is preparing an answer...",
+        "ai_assistant_unavailable": "Sorry, the AI Assistant is temporarily busy. Please try again in a moment or use the main menu.",
         "vacancies_reserve_coming_soon": "This section will be available soon.",
         "vacancies_talent_coming_soon": (
             "🌟 The Talent Pool section will be available soon. "

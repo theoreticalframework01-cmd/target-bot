@@ -1,9 +1,17 @@
 """Shared application operations used by Django APIs and the Telegram bot."""
 
+import json
+import logging
+import os
+import threading
+import urllib.error
+import urllib.request
 import uuid
 
 from django.db import transaction
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 from apps.accounts.owner import is_platform_owner
 from apps.audit.models import AuditLog
@@ -90,6 +98,183 @@ def create_in_app_notifications(application_id: int, event_type: str) -> int:
     return created_count
 
 
+def _format_candidate_status_message(
+    *,
+    language: str,
+    new_status: str,
+    candidate_name: str,
+    vacancy_title: str,
+    branch_name: str,
+    comment: str,
+) -> str | None:
+    lang = language if language in {"uz", "ru", "en"} else "uz"
+    branch_line = ""
+    if branch_name:
+        branch_labels = {"uz": "📍 Filial", "ru": "📍 Филиал", "en": "📍 Branch"}
+        branch_line = f"\n{branch_labels[lang]}: {branch_name}"
+    comment_clean = (comment or "").strip()
+    comment_line = ""
+    if comment_clean:
+        comment_labels = {
+            "uz": "💬 HR izohi",
+            "ru": "💬 Комментарий HR",
+            "en": "💬 HR Note",
+        }
+        comment_line = f"\n\n{comment_labels[lang]}:\n{comment_clean}"
+
+    templates: dict[str, dict[str, str]] = {
+        Application.HRStatus.SHORTLISTED: {
+            "uz": (
+                f"🌟 Hurmatli {candidate_name}!\n\n"
+                f"Target International School jamoasidan xushxabar!\n"
+                f"Sizning «{vacancy_title}» lavozimi bo'yicha arizangiz saralash bosqichidan muvaffaqiyatli o'tdi.{branch_line}\n\n"
+                f"HR mutaxassisimiz tez orada siz bilan bog'lanib, keyingi bosqich haqida ma'lumot beradi.{comment_line}"
+            ),
+            "ru": (
+                f"🌟 Уважаемый(ая) {candidate_name}!\n\n"
+                f"Отличные новости от команды Target International School!\n"
+                f"Ваша заявка на позицию «{vacancy_title}» успешно прошла первичный отбор.{branch_line}\n\n"
+                f"Наш HR-специалист скоро свяжется с вами для обсуждения следующих шагов.{comment_line}"
+            ),
+            "en": (
+                f"🌟 Dear {candidate_name},\n\n"
+                f"Great news from Target International School!\n"
+                f"Your application for «{vacancy_title}» has been shortlisted.{branch_line}\n\n"
+                f"Our HR team will contact you shortly with the next steps.{comment_line}"
+            ),
+        },
+        Application.HRStatus.INTERVIEW: {
+            "uz": (
+                f"📅 Hurmatli {candidate_name}!\n\n"
+                f"Sizni Target International School'ning «{vacancy_title}» lavozimi bo'yicha suhbat bosqichiga taklif qilamiz!{branch_line}\n\n"
+                f"Suhbat sanasi va vaqtini kelishish uchun HR mutaxassisimiz siz bilan bog'lanadi.{comment_line}"
+            ),
+            "ru": (
+                f"📅 Уважаемый(ая) {candidate_name}!\n\n"
+                f"Приглашаем вас на собеседование в Target International School на позицию «{vacancy_title}»!{branch_line}\n\n"
+                f"Наш HR-специалист свяжется с вами для согласования даты и времени.{comment_line}"
+            ),
+            "en": (
+                f"📅 Dear {candidate_name},\n\n"
+                f"We are pleased to invite you to an interview at Target International School for «{vacancy_title}»!{branch_line}\n\n"
+                f"Our HR team will reach out shortly to coordinate the date and time.{comment_line}"
+            ),
+        },
+        Application.HRStatus.ACCEPTED: {
+            "uz": (
+                f"🎉 Tabriklaymiz, {candidate_name}!\n\n"
+                f"Siz Target International School jamoasiga «{vacancy_title}» lavozimi bo'yicha muvaffaqiyatli qabul qilindingiz!{branch_line}\n\n"
+                f"Rasmiylashtirish va ish boshlash tafsilotlari bo'yicha HR bo'limimiz siz bilan bog'lanadi.{comment_line}"
+            ),
+            "ru": (
+                f"🎉 Поздравляем, {candidate_name}!\n\n"
+                f"Вы успешно приняты в команду Target International School на позицию «{vacancy_title}»!{branch_line}\n\n"
+                f"Наш HR-отдел свяжется с вами для оформления и деталей выхода на работу.{comment_line}"
+            ),
+            "en": (
+                f"🎉 Congratulations, {candidate_name}!\n\n"
+                f"You have been selected to join Target International School as «{vacancy_title}»!{branch_line}\n\n"
+                f"Our HR team will contact you shortly with onboarding details.{comment_line}"
+            ),
+        },
+        Application.HRStatus.REJECTED: {
+            "uz": (
+                f"🙏 Hurmatli {candidate_name},\n\n"
+                f"Target International School'ning «{vacancy_title}» lavozimiga qiziqish bildirganingiz uchun rahmat.{branch_line}\n\n"
+                f"Afsuski, hozirgi bosqichda boshqa nomzodni tanlashga qaror qildik. Biroq ma'lumotlaringiz bizning iste'dodlar bazamizda saqlanadi va kelgusida mos imkoniyatlar paydo bo'lganda albatta bog'lanamiz.{comment_line}"
+            ),
+            "ru": (
+                f"🙏 Уважаемый(ая) {candidate_name},\n\n"
+                f"Благодарим вас за интерес к позиции «{vacancy_title}» в Target International School.{branch_line}\n\n"
+                f"К сожалению, на данном этапе мы приняли решение продолжить с другим кандидатом. Ваши данные сохранены в нашем резерве талантов — при появлении подходящих вакансий мы обязательно свяжемся с вами.{comment_line}"
+            ),
+            "en": (
+                f"🙏 Dear {candidate_name},\n\n"
+                f"Thank you for applying for «{vacancy_title}» at Target International School.{branch_line}\n\n"
+                f"Unfortunately, we have decided to move forward with another candidate at this time. We have saved your profile in our Talent Pool and will reach out if a matching opportunity opens up.{comment_line}"
+            ),
+        },
+    }
+    lang_map = templates.get(new_status)
+    if not lang_map:
+        return None
+    return lang_map[lang]
+
+
+def _dispatch_telegram_message_async(telegram_user_id: int, text: str) -> None:
+    token = (os.environ.get("BOT_TOKEN") or "").strip()
+    if not token or not telegram_user_id or not text:
+        return
+
+    def _worker() -> None:
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = json.dumps(
+            {
+                "chat_id": int(telegram_user_id),
+                "text": text,
+                "disable_web_page_preview": True,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                resp.read()
+        except Exception as exc:
+            logger.warning(
+                "Could not send auto status Telegram message to user %s: %s",
+                telegram_user_id,
+                exc,
+            )
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _schedule_candidate_status_telegram(
+    application: Application,
+    new_status: str,
+    comment: str,
+) -> None:
+    telegram_user_id = getattr(application.applicant, "telegram_user_id", None)
+    if not telegram_user_id:
+        return
+
+    candidate_name = " ".join(
+        filter(
+            None,
+            (
+                application.applicant.first_name,
+                application.applicant.last_name,
+            ),
+        )
+    ).strip() or application.applicant.username or "Nomzod"
+    vacancy_title = application.vacancy.title if application.vacancy_id else ""
+    branch_name = (
+        application.vacancy.branch.name
+        if application.vacancy_id and getattr(application.vacancy, "branch_id", None)
+        else ""
+    )
+    text = _format_candidate_status_message(
+        language=application.language or "uz",
+        new_status=new_status,
+        candidate_name=candidate_name,
+        vacancy_title=vacancy_title,
+        branch_name=branch_name,
+        comment=comment,
+    )
+    if not text:
+        return
+    transaction.on_commit(
+        lambda uid=int(telegram_user_id), msg=text: _dispatch_telegram_message_async(
+            uid, msg
+        )
+    )
+
+
 @transaction.atomic
 def set_application_hr_status(
     application_id: int,
@@ -102,6 +287,7 @@ def set_application_hr_status(
 
     application = (
         Application.objects.select_for_update()
+        .select_related("applicant", "vacancy", "vacancy__branch")
         .filter(pk=application_id, status=Application.Status.SUBMITTED)
         .first()
     )
@@ -139,6 +325,8 @@ def set_application_hr_status(
             application.pk,
             InAppNotification.EventType.ACCEPTED_APPLICATION,
         )
+
+    _schedule_candidate_status_telegram(application, new_status, comment)
 
     return history.pk
 
