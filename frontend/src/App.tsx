@@ -31,6 +31,7 @@ import { CandidateDetailPage } from './pages/CandidateDetailPage'
 import { VacancyDetailPage } from './pages/VacancyDetailPage'
 import { Login } from './pages/Login'
 import { ProfilePage } from './pages/ProfilePage'
+import { SettingsPage } from './pages/SettingsPage'
 import { EmployeeManagementPage } from './pages/EmployeeManagementPage'
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage'
 import { ModulePage } from './pages/ModulePage'
@@ -432,49 +433,7 @@ function App() {
         />
         <Route
           path="/settings"
-          element={
-            user?.is_owner ? (
-              <ModulePage
-                title={
-                  language === 'ru'
-                    ? 'Настройки'
-                    : language === 'en'
-                      ? 'Settings'
-                      : 'Sozlamalar'
-                }
-                description={
-                  language === 'ru'
-                    ? 'Безопасные параметры системы.'
-                    : language === 'en'
-                      ? 'Secure system configuration.'
-                      : 'Xavfsiz tizim sozlamalari.'
-                }
-                endpoint="/api/settings/"
-                columns={[
-                  {
-                    key: 'key',
-                    label:
-                      language === 'ru'
-                        ? 'Параметр'
-                        : language === 'en'
-                          ? 'Parameter'
-                          : 'Parametr',
-                  },
-                  {
-                    key: 'value',
-                    label:
-                      language === 'ru'
-                        ? 'Значение'
-                        : language === 'en'
-                          ? 'Value'
-                          : 'Qiymat',
-                  },
-                ]}
-              />
-            ) : (
-              <NotFound />
-            )
-          }
+          element={user?.is_owner ? <SettingsPage /> : <NotFound />}
         />
         <Route path="*" element={<NotFound />} />
       </Route>

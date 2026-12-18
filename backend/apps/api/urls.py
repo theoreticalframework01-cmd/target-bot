@@ -30,6 +30,7 @@ from .views import (
     NotificationListView,
     NotificationRetryView,
     PermissionViewSet,
+    SettingsBotTestView,
     SettingsView,
     VacancyCategoryViewSet,
     VacancyQuestionViewSet,
@@ -91,4 +92,5 @@ urlpatterns = [
     path("ai/send-telegram/", AiSendTelegramView.as_view(), name="api-ai-send-telegram"),
     path("audit/", AuditListView.as_view(), name="api-audit"),
     path("settings/", SettingsView.as_view(), name="api-settings"),
+    path("settings/test-bot/", SettingsBotTestView.as_view(), name="api-settings-test-bot"),
 ] + router.urls

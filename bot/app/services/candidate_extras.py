@@ -154,6 +154,11 @@ async def send_candidate_resume_card(
     language: str,
 ) -> None:
     try:
+        from apps.api.runtime_settings import get_runtime_settings
+
+        cfg = await sync_to_async(get_runtime_settings)()
+        if not cfg.get("resume_card_enabled", True):
+            return
         card_text = await sync_to_async(_build_resume_card_text)(
             application_id, language
         )
@@ -217,6 +222,12 @@ async def draft_reminder_loop(bot: Bot, interval_seconds: int = 3600) -> None:
     await asyncio.sleep(30)
     while True:
         try:
+            from apps.api.runtime_settings import get_runtime_settings
+
+            cfg = await sync_to_async(get_runtime_settings)()
+            if not cfg.get("draft_reminder_enabled", True):
+                await asyncio.sleep(interval_seconds)
+                continue
             drafts = await sync_to_async(_find_stale_drafts_to_remind)()
             for item in drafts:
                 lang = str(item["language"])

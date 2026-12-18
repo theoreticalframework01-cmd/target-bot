@@ -78,6 +78,12 @@ async def ask_target_bot_ai(
     language: str = "uz",
     history: list[dict[str, str]] | None = None,
 ) -> str:
+    from apps.api.runtime_settings import get_runtime_settings
+
+    cfg = await sync_to_async(get_runtime_settings)()
+    if not cfg.get("bot_ai_enabled", True):
+        return ""
+
     lang_map = {
         "uz": "O'zbek tilida (lotin alifbosida)",
         "ru": "На русском языке",

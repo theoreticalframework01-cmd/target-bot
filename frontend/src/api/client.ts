@@ -347,6 +347,64 @@ export type AnalyticsResponse = {
   daily_trend: Array<{ date: string; label: string; count: number }>
 }
 
+export type PlatformSettings = {
+  platform_url: string
+  timezone: string
+  environment: string
+  ai_configured: boolean
+  ai_model: string
+  bot_configured: boolean
+  company_name: string
+  hr_phone: string
+  hr_telegram: string
+  auto_status_telegram: boolean
+  interview_rsvp_enabled: boolean
+  bot_ai_enabled: boolean
+  draft_reminder_enabled: boolean
+  resume_card_enabled: boolean
+  recent_audit: Array<{
+    id: number
+    actor: string
+    action: string
+    description: string
+    created_at: string
+  }>
+}
+
+export async function getPlatformSettings(): Promise<PlatformSettings> {
+  return apiFetch<PlatformSettings>('/api/settings/')
+}
+
+export async function updatePlatformSettings(
+  patch: Partial<
+    Pick<
+      PlatformSettings,
+      | 'company_name'
+      | 'hr_phone'
+      | 'hr_telegram'
+      | 'auto_status_telegram'
+      | 'interview_rsvp_enabled'
+      | 'bot_ai_enabled'
+      | 'draft_reminder_enabled'
+      | 'resume_card_enabled'
+    >
+  >,
+): Promise<PlatformSettings> {
+  return apiFetch<PlatformSettings>('/api/settings/', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  })
+}
+
+export async function testBotConnection(): Promise<{
+  ok: boolean
+  username?: string
+  first_name?: string
+  detail?: string
+}> {
+  return apiFetch('/api/settings/test-bot/', { method: 'POST' })
+}
+
 export async function getAnalytics(
   period: '7' | '30' | 'all' = '30',
 ): Promise<AnalyticsResponse> {

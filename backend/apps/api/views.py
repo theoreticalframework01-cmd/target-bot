@@ -54,6 +54,7 @@ from apps.accounts.owner import is_platform_owner
 from apps.organization.models import Branch, Department
 from apps.vacancies.models import Vacancy, VacancyCategory, VacancyQuestion
 from .ai_service import call_gemini, get_ai_config
+from .runtime_settings import get_runtime_settings, save_runtime_settings
 from .permissions import (
     CanChangeApplications,
     CanViewApplications,
@@ -1036,14 +1037,76 @@ class AuditListView(APIView):
 class SettingsView(APIView):
     permission_classes = (IsOwner,)
 
-    def get(self, request):
-        return Response(
-            {
-                "platform_url": settings.HR_WEB_PLATFORM_URL,
-                "timezone": settings.TIME_ZONE,
-                "environment": settings.DJANGO_ENV,
-            }
+    def _build_payload(self) -> dict:
+        runtime = get_runtime_settings()
+        ai_cfg = get_ai_config()
+        bot_configured = bool((os.environ.get("BOT_TOKEN") or "").strip())
+        recent_logs = list(
+            AuditLog.objects.exclude(action="platform_settings_state")
+            .select_related("actor")
+            .order_by("-created_at")[:8]
         )
+        return {
+            "platform_url": settings.HR_WEB_PLATFORM_URL,
+            "timezone": settings.TIME_ZONE,
+            "environment": settings.DJANGO_ENV,
+            "ai_configured": ai_cfg["configured"],
+            "ai_model": ai_cfg["model"],
+            "bot_configured": bot_configured,
+            **runtime,
+            "recent_audit": [
+                {
+                    "id": log.pk,
+                    "actor": log.actor.username if log.actor_id else "Tizim",
+                    "action": log.action,
+                    "description": log.description,
+                    "created_at": log.created_at.isoformat(),
+                }
+                for log in recent_logs
+            ],
+        }
+
+    def get(self, request):
+        return Response(self._build_payload())
+
+    def patch(self, request):
+        save_runtime_settings(request.data or {}, actor=request.user)
+        return Response(self._build_payload())
+
+
+class SettingsBotTestView(APIView):
+    permission_classes = (IsOwner,)
+
+    def post(self, request):
+        token = (os.environ.get("BOT_TOKEN") or "").strip()
+        if not token:
+            return Response(
+                {"ok": False, "detail": "BOT_TOKEN sozlanmagan."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        url = f"https://api.telegram.org/bot{token}/getMe"
+        try:
+            with urllib.request.urlopen(url, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if data.get("ok") and data.get("result"):
+                bot_info = data["result"]
+                return Response(
+                    {
+                        "ok": True,
+                        "username": bot_info.get("username", ""),
+                        "first_name": bot_info.get("first_name", ""),
+                        "id": bot_info.get("id"),
+                    }
+                )
+            return Response(
+                {"ok": False, "detail": "Telegram API javob bermadi."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        except Exception as exc:
+            return Response(
+                {"ok": False, "detail": f"Ulanish xatosi: {exc}"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
 
 class AnnouncementViewSet(viewsets.ModelViewSet):

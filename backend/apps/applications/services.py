@@ -244,6 +244,12 @@ def _schedule_candidate_status_telegram(
     new_status: str,
     comment: str,
 ) -> None:
+    from apps.api.runtime_settings import get_runtime_settings
+
+    runtime_cfg = get_runtime_settings()
+    if not runtime_cfg.get("auto_status_telegram", True):
+        return
+
     telegram_user_id = getattr(application.applicant, "telegram_user_id", None)
     if not telegram_user_id:
         return
@@ -275,7 +281,9 @@ def _schedule_candidate_status_telegram(
         return
 
     reply_markup = None
-    if new_status == Application.HRStatus.INTERVIEW:
+    if new_status == Application.HRStatus.INTERVIEW and runtime_cfg.get(
+        "interview_rsvp_enabled", True
+    ):
         lang = application.language if application.language in {"uz", "ru", "en"} else "uz"
         rsvp_labels = {
             "uz": ("✅ Kelaman", "🔄 Boshqa vaqt"),
