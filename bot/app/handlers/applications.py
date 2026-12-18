@@ -525,6 +525,8 @@ def _all_menu_buttons() -> set[str]:
         "branches",
         "vacancies",
         "language",
+        "ai_assistant",
+        "my_status",
         "back",
         "back_to_main_menu",
         "vacancies_hot_category",
@@ -682,16 +684,18 @@ def _talent_certificates_required(app: dict) -> bool:
 
 
 async def _referral_snapshot(app: dict) -> list[dict[str, object]]:
-    branches, _ = await sync_to_async(build_referral_options)()
+    lang = app["language"]
+    branches, _ = await sync_to_async(build_referral_options)(lang)
     selected_department = (
         app.get("answers", {})
         .get("referral:candidate_department", {})
         .get("answer")
     )
     positions = positions_for_department(
-        str(selected_department) if selected_department else None
+        str(selected_department) if selected_department else None,
+        lang,
     )
-    return referral_questionnaire(branches, positions, app["language"])
+    return referral_questionnaire(branches, positions, lang)
 
 
 async def _internship_snapshot(app: dict) -> list[dict[str, object]]:
@@ -1249,7 +1253,8 @@ async def _talent_snapshot(app: dict) -> list[dict[str, object]]:
     selected_department = answers.get("talent:department", {}).get("answer")
     selected_position = answers.get("talent:position", {}).get("answer")
     positions = positions_for_department(
-        str(selected_department) if selected_department else None
+        str(selected_department) if selected_department else None,
+        app["language"],
     )
     snapshot = talent_questionnaire(
         app["language"],
@@ -1341,7 +1346,7 @@ async def start_referral_application(
     if vacancy is None:
         await message.answer(translate(language, "app_unavailable"))
         return False
-    branches, positions = await sync_to_async(build_referral_options)()
+    branches, positions = await sync_to_async(build_referral_options)(language)
     if not branches:
         await message.answer(translate(language, "app_referral_candidate_branch"))
         await message.answer(translate(language, "app_branches_unavailable"))
@@ -1623,9 +1628,66 @@ async def _current(user_id):
         return None
 
 
+def _validate_salary(text: str) -> str:
+    """Accept natural salary formats: '5 000 000 so'm', '5,000,000', '6 mln', '6-8 mln', 'Kelishilgan holda'."""
+    cleaned = " ".join(text.strip().split())
+    if not cleaned:
+        raise ValueError
+    lower = cleaned.casefold()
+    if any(
+        kw in lower
+        for kw in (
+            "kelish",
+            "suhbat",
+            "договор",
+            "собеседован",
+            "negot",
+            "discuss",
+            "intervyu",
+        )
+    ):
+        return cleaned
+    stripped_currency = re.sub(
+        r"(?:so['’‘`]?m|sum|uzs|сум|сўм|\$|usd)",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
+    digits_only = re.sub(r"[\s_,.'’]+", "", stripped_currency)
+    if digits_only.isdigit() and int(digits_only) > 0:
+        return digits_only
+    if re.search(r"\d", cleaned) and len(cleaned) <= 60:
+        return cleaned
+    raise ValueError
+
+
+def _parse_flexible_date(text: str, *, is_birth_date: bool = False) -> str:
+    """Parse flexible date separators (., /, -, ,, space) and enforce sensible birth-year bounds."""
+    cleaned = text.strip()
+    parsed: date | None = None
+    iso_match = re.fullmatch(r"(\d{4})[./,\-\s](\d{1,2})[./,\-\s](\d{1,2})", cleaned)
+    if iso_match:
+        y, m, d = int(iso_match.group(1)), int(iso_match.group(2)), int(iso_match.group(3))
+        parsed = date(y, m, d)
+    else:
+        dmy_match = re.fullmatch(r"(\d{1,2})[./,\-\s](\d{1,2})[./,\-\s](\d{4})", cleaned)
+        if dmy_match:
+            d, m, y = int(dmy_match.group(1)), int(dmy_match.group(2)), int(dmy_match.group(3))
+            parsed = date(y, m, d)
+    if parsed is None:
+        raise ValueError
+    if is_birth_date and not (1945 <= parsed.year <= 2010):
+        raise ValueError
+    return parsed.isoformat()
+
+
 def _validate_question(item: dict, text: str):
     if item["key"] == "talent:motivation":
         return validate_talent_motivation(text)
+    if item["key"] in {"general:salary", "talent:salary"}:
+        return _validate_salary(text)
+    if item["key"] in {"general:birth_date", "talent:birth_date"}:
+        return _parse_flexible_date(text, is_birth_date=True)
     if item["key"] in {
         "general:name",
         "general:telegram",
@@ -1671,10 +1733,7 @@ def _validate(kind, text):
         except (InvalidOperation, ValueError) as exc:
             raise ValueError from exc
     if kind == "date":
-        try: return date.fromisoformat(text).isoformat()
-        except ValueError:
-            try: return datetime.strptime(text, "%d.%m.%Y").date().isoformat()
-            except ValueError as exc: raise ValueError from exc
+        return _parse_flexible_date(text, is_birth_date=False)
     if kind == "url":
         if urlparse(text).scheme not in {"http", "https"} or not urlparse(text).netloc: raise ValueError
         return text
@@ -2076,7 +2135,7 @@ async def application_media(message: Message):
                     "app_internship_invalid_video",
                 )
                 return
-            if isinstance(duration, (int, float)) and duration > 60:
+            if isinstance(duration, (int, float)) and duration > 120:
                 await _render(
                     message,
                     app["id"],
@@ -2086,7 +2145,7 @@ async def application_media(message: Message):
                 return
         elif item["type"] == "video" and app.get("category_slug") == "reserve":
             duration = getattr(file_object, "duration", None)
-            if isinstance(duration, (int, float)) and duration > 60:
+            if isinstance(duration, (int, float)) and duration > 120:
                 await _render(
                     message,
                     app["id"],

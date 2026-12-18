@@ -180,21 +180,153 @@ def _normalize_dept_key(name: str) -> str:
     )
 
 
-def positions_for_department(department: str | None) -> list[str]:
-    """Return positions belonging to the selected department (UZ/RU/EN), or all positions if unknown."""
+POSITION_TRANSLATIONS: dict[str, dict[str, str]] = {
+    "O'IBDO' (zavuch)": {"ru": "Завуч (зам. директора по УР)", "en": "Academic Vice Principal"},
+    "Ta'lim sifati nazoratchisi": {"ru": "Контролёр качества образования", "en": "Education Quality Assurance"},
+    "Matematika": {"ru": "Учитель математики", "en": "Mathematics Teacher"},
+    "Fizika": {"ru": "Учитель физики", "en": "Physics Teacher"},
+    "Kimyo": {"ru": "Учитель химии", "en": "Chemistry Teacher"},
+    "Biologiya": {"ru": "Учитель биологии", "en": "Biology Teacher"},
+    "Tabiiy fan (SCIENCE)": {"ru": "Естествознание (SCIENCE)", "en": "Science Teacher"},
+    "Ingliz tili": {"ru": "Учитель английского языка", "en": "English Teacher"},
+    "Ingliz tili — boshlang'ich": {"ru": "Английский язык (начальные классы)", "en": "Primary English Teacher"},
+    "IELTS instruktor": {"ru": "Инструктор IELTS", "en": "IELTS Instructor"},
+    "SAT ustozi": {"ru": "Преподаватель SAT", "en": "SAT Instructor"},
+    "Rus tili": {"ru": "Учитель русского языка", "en": "Russian Language Teacher"},
+    "O'zbek tili (rus sinflar)": {"ru": "Узбекский язык (русские классы)", "en": "Uzbek Teacher (Russian classes)"},
+    "Ona tili va adabiyot": {"ru": "Родной язык и литература", "en": "Native Language & Literature"},
+    "Arab tili": {"ru": "Учитель арабского языка", "en": "Arabic Language Teacher"},
+    "Xitoy tili": {"ru": "Учитель китайского языка", "en": "Chinese Language Teacher"},
+    "Tarix": {"ru": "Учитель истории", "en": "History Teacher"},
+    "Geografiya": {"ru": "Учитель географии", "en": "Geography Teacher"},
+    "Huquq": {"ru": "Учитель права", "en": "Law Teacher"},
+    "Tarbiya fani": {"ru": "Учитель этики и воспитания", "en": "Ethics & Civics Teacher"},
+    "Informatika-IT": {"ru": "Учитель информатики и IT", "en": "Computer Science / IT Teacher"},
+    "Robototexnika": {"ru": "Преподаватель робототехники", "en": "Robotics Teacher"},
+    "Boshlang'ich (o'zb) sinf": {"ru": "Начальные классы (узб.)", "en": "Primary Teacher (Uzbek)"},
+    "Boshlang'ich (rus) sinf": {"ru": "Начальные классы (рус.)", "en": "Primary Teacher (Russian)"},
+    "Boshlang'ich sinf (ingliz tili)": {"ru": "Начальные классы (англ.)", "en": "Primary Teacher (English)"},
+    "0-sinf (o'zb)": {"ru": "Подготовительный 0-класс (узб.)", "en": "Grade 0 Teacher (Uzbek)"},
+    "0-sinf (rus)": {"ru": "Подготовительный 0-класс (рус.)", "en": "Grade 0 Teacher (Russian)"},
+    "0-sinf (ing)": {"ru": "Подготовительный 0-класс (англ.)", "en": "Grade 0 Teacher (English)"},
+    "Tasviriy san'at": {"ru": "Учитель ИЗО", "en": "Art Teacher"},
+    "Musiqa o'qituvchisi": {"ru": "Учитель музыки", "en": "Music Teacher"},
+    "Kulolchilik": {"ru": "Преподаватель гончарного дела", "en": "Pottery & Crafts Teacher"},
+    "Mehnat (o'g'il bolalar)": {"ru": "Технология (мальчики)", "en": "Technology / Craft (Boys)"},
+    "Mehnat (qizlar)": {"ru": "Технология (девочки)", "en": "Technology / Craft (Girls)"},
+    "Jismoniy tarbiya (o'g'il bolalar uchun)": {"ru": "Физкультура (для мальчиков)", "en": "PE Teacher (Boys)"},
+    "Jismoniy tarbiya (qizlar uchun)": {"ru": "Физкультура (для девочек)", "en": "PE Teacher (Girls)"},
+    "Gimnastika": {"ru": "Тренер по гимнастике", "en": "Gymnastics Coach"},
+    "Shaxmat": {"ru": "Тренер по шахматам", "en": "Chess Coach"},
+    "Kutubxonachi": {"ru": "Библиотекарь", "en": "Librarian"},
+    "Tarbiyaviy ishlar bo'yicha direktor o'rinbosari": {"ru": "Зам. директора по воспитательной работе", "en": "Vice Principal for Student Affairs"},
+    "Psixolog": {"ru": "Школьный психолог", "en": "School Psychologist"},
+    "Logoped": {"ru": "Логопед", "en": "Speech Therapist"},
+    "School Counselor": {"ru": "Школьный консультант (Counselor)", "en": "School Counselor"},
+    "School Counselor Assistant": {"ru": "Ассистент консультанта", "en": "School Counselor Assistant"},
+    "Tyutor": {"ru": "Тьютор", "en": "Tutor"},
+    "Kurator (boshlang'ich)": {"ru": "Куратор (начальные классы)", "en": "Homeroom Curator (Primary)"},
+    "Kurator (o'rta sinflar uchun)": {"ru": "Куратор (средние классы)", "en": "Homeroom Curator (Middle)"},
+    "Kurator (yuqori)": {"ru": "Куратор (старшие классы)", "en": "Homeroom Curator (High School)"},
+    "Kurator (erkak nomzod)": {"ru": "Куратор (мужчина)", "en": "Homeroom Curator (Male)"},
+    "Tarbiyachi": {"ru": "Воспитатель", "en": "Educator / Caregiver"},
+    "Tarbiyachi yordamchisi": {"ru": "Помощник воспитателя", "en": "Assistant Educator"},
+    "Yotoqxona tarbiyachisi (o'g'il bolalar)": {"ru": "Воспитатель общежития (мальчики)", "en": "Dormitory Supervisor (Boys)"},
+    "Yotoqxona tarbiyachisi (qizlar)": {"ru": "Воспитатель общежития (девочки)", "en": "Dormitory Supervisor (Girls)"},
+    "Event Menejer": {"ru": "Ивент-менеджер", "en": "Event Manager"},
+    "Happiness manager": {"ru": "Happiness-менеджер", "en": "Happiness Manager"},
+    "Xo'jalik mudiri": {"ru": "Завхоз", "en": "Facilities Manager"},
+    "Ta'minotchi": {"ru": "Снабженец", "en": "Procurement Specialist"},
+    "IT mutaxassisi": {"ru": "IT-специалист", "en": "IT Specialist"},
+    "Frontend dasturchi": {"ru": "Frontend-разработчик", "en": "Frontend Developer"},
+    "Xavfsizlik va servis xodimi": {"ru": "Сотрудник охраны и сервиса", "en": "Security & Service Officer"},
+    "Xavfsizlik va servis xodimi (ayol)": {"ru": "Сотрудник охраны и сервиса (жен.)", "en": "Security & Service Officer (Female)"},
+    "Monitoring va servis xodimi": {"ru": "Сотрудник мониторинга и сервиса", "en": "Monitoring & Service Officer"},
+    "Monitoring va servis xodimi (ayol)": {"ru": "Сотрудник мониторинга и сервиса (жен.)", "en": "Monitoring & Service Officer (Female)"},
+    "Tozalik xodimi": {"ru": "Сотрудник клининга (уборщица)", "en": "Cleaning Staff"},
+    "Bosmaxona xodimi": {"ru": "Сотрудник типографии", "en": "Print Shop Operator"},
+    "Moliyaviy ishlar bo'yicha direktor o'rinbosari": {"ru": "Зам. директора по финансам", "en": "Finance Director"},
+    "Buxgalter": {"ru": "Бухгалтер", "en": "Accountant"},
+    "Kassir": {"ru": "Кассир", "en": "Cashier"},
+    "Sotuv bo'limi rahbari": {"ru": "Руководитель отдела продаж", "en": "Head of Sales"},
+    "Sotuv menejeri": {"ru": "Менеджер по продажам", "en": "Sales Manager"},
+    "Administrator": {"ru": "Администратор", "en": "Administrator"},
+    "Operator": {"ru": "Оператор колл-центра", "en": "Call Center Operator"},
+    "Rekruter": {"ru": "Рекрутер", "en": "Recruiter"},
+    "Kadr inspektori": {"ru": "Инспектор по кадрам", "en": "HR Inspector"},
+    "HR brend-menejer": {"ru": "HR бренд-менеджер", "en": "HR Brand Manager"},
+    "HR marketing": {"ru": "HR-маркетолог", "en": "HR Marketing Specialist"},
+    "Yangi loyiha menejeri": {"ru": "Менеджер новых проектов", "en": "Project Manager"},
+    "Bosh oshpaz": {"ru": "Шеф-повар", "en": "Head Chef"},
+    "Oshpaz": {"ru": "Повар", "en": "Chef / Cook"},
+    "Oshpaz yordamchisi": {"ru": "Помощник повара", "en": "Kitchen Assistant"},
+    "Pishiriqchi": {"ru": "Кондитер / пекарь", "en": "Baker / Pastry Chef"},
+    "Oshxona xodimi (idish yuvuvchi)": {"ru": "Работник кухни (посудомойка)", "en": "Kitchen Staff / Dishwasher"},
+    "Shifokor": {"ru": "Врач", "en": "School Doctor"},
+    "Hamshira": {"ru": "Медсестра", "en": "School Nurse"},
+    "Maktab direktori": {"ru": "Директор школы", "en": "School Principal"},
+    "AK bo'yicha direktor o'rinbosari": {"ru": "Зам. директора по АК", "en": "Academic Deputy Principal"},
+    "O'quv ishlari bo'yicha direktor o'rinbosari": {"ru": "Зам. директора по учебной части", "en": "Vice Principal (Academics)"},
+    "Ma'naviy ishlar bo'yicha direktor o'rinbosari": {"ru": "Зам. директора по духовной работе", "en": "Vice Principal (Student Life)"},
+}
+
+
+def localize_position(title: str, language: str = "uz") -> str:
+    if language not in {"ru", "en"}:
+        return title
+    return POSITION_TRANSLATIONS.get(title, {}).get(language, title)
+
+
+def canonical_position_name(title: str | None) -> str:
+    if not title:
+        return ""
+    norm = _normalize_dept_key(title)
+    for uz_title, mapping in POSITION_TRANSLATIONS.items():
+        if _normalize_dept_key(uz_title) == norm:
+            return uz_title
+        for loc_val in mapping.values():
+            if _normalize_dept_key(loc_val) == norm:
+                return uz_title
+    return title
+
+
+def _needs_ielts_sat(department: str | None, position: str | None) -> bool:
+    """Only ask IELTS / SAT questions for English, IELTS, SAT, Science, or Leadership roles."""
+    canon = _normalize_dept_key(canonical_position_name(position))
+    if not canon:
+        return False
+    keywords = (
+        "ingliz",
+        "english",
+        "ielts",
+        "sat",
+        "science",
+        "tabiiy fan",
+        "0-sinf (ing)",
+        "direktor",
+        "counselor",
+    )
+    return any(kw in canon for kw in keywords)
+
+
+def positions_for_department(
+    department: str | None,
+    language: str = "uz",
+) -> list[str]:
+    """Return localized positions belonging to the selected department (UZ/RU/EN)."""
     if department:
         target = _normalize_dept_key(department)
         for dept_name, roles in DEPARTMENT_POSITIONS.items():
             aliases = [dept_name, *DEPARTMENT_LABELS.get(dept_name, {}).values()]
             if any(_normalize_dept_key(alias) == target for alias in aliases):
-                return list(roles)
+                return [localize_position(role, language) for role in roles]
     all_roles: list[str] = []
     seen: set[str] = set()
     for roles in DEPARTMENT_POSITIONS.values():
         for role in roles:
             if role not in seen:
                 seen.add(role)
-                all_roles.append(role)
+                all_roles.append(localize_position(role, language))
     return all_roles
 
 JOINING_TIME_KEYS = (
@@ -253,9 +385,10 @@ def talent_questionnaire(
     positions = positions or []
     profile = detect_role_profile(
         department=selected_department,
-        position=selected_position,
+        position=canonical_position_name(selected_position),
     )
     lightweight = is_lightweight_profile(profile)
+    ask_ielts_sat = _needs_ielts_sat(selected_department, selected_position)
 
     joining = [translate(language, key) for key in JOINING_TIME_KEYS]
     language_levels = [
@@ -311,9 +444,12 @@ def talent_questionnaire(
         items.extend([
             ("english", "single_choice", language_levels, True),
             ("computer", "single_choice", computer_levels, True),
-            ("ielts_certificate", "yes_no", [], True),
-            ("sat_gmat_certificate", "yes_no", [], True),
         ])
+        if ask_ielts_sat:
+            items.extend([
+                ("ielts_certificate", "yes_no", [], True),
+                ("sat_gmat_certificate", "yes_no", [], True),
+            ])
     items.extend([
         ("certificate_files", "certificate_files", [], False),
         ("experience", "long_text", [], True),

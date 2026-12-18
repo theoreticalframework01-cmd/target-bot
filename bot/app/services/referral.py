@@ -5,17 +5,17 @@ import re
 from bot.app.services.i18n import translate
 
 
-def build_referral_options() -> tuple[list[str], list[str]]:
-    """Load existing branches and the exact shared 29 Internship directions."""
+def build_referral_options(language: str = "uz") -> tuple[list[str], list[str]]:
+    """Load existing branches and localized positions."""
     from apps.organization.models import Branch
-    from bot.app.services.internship import INTERNSHIP_DIRECTIONS
+    from bot.app.services.talent import positions_for_department
 
     branches = list(
         Branch.objects.filter(is_active=True)
         .order_by("name")
         .values_list("name", flat=True)
     )
-    positions = list(INTERNSHIP_DIRECTIONS)
+    positions = positions_for_department(None, language)
     return branches, positions
 
 
@@ -41,7 +41,7 @@ def referral_questionnaire(
 ) -> list[dict[str, object]]:
     """Return the independent Employee Referral snapshot."""
     if branches is None or positions is None:
-        branches, positions = build_referral_options()
+        branches, positions = build_referral_options(language)
     department_options = (
         departments if departments is not None else _referral_departments(language)
     )
@@ -52,12 +52,12 @@ def referral_questionnaire(
     ]
     items = [
         ("recommender_name", "short_text", [], True),
-        ("recommender_phone", "short_text", [], True),
+        ("recommender_phone", "phone", [], True),
         ("recommender_employee", "yes_no", yes_no_options, True),
         ("recommender_branch", "single_choice", branches, False),
         ("recommender_position", "short_text", [], False),
         ("candidate_name", "short_text", [], True),
-        ("candidate_phone", "short_text", [], True),
+        ("candidate_phone", "phone", [], True),
         ("candidate_branch", "single_choice", branches, True),
         ("candidate_department", "single_choice", department_options, True),
         ("recommended_position", "single_choice", positions, True),
@@ -87,6 +87,7 @@ def referral_questionnaire(
             "options": options,
             "required": required,
             "position": position,
+            **({"request_contact": key == "recommender_phone"} if question_type == "phone" else {}),
         }
         for position, (key, question_type, options, required) in enumerate(items)
     ]

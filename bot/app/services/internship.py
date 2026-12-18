@@ -82,12 +82,17 @@ def internship_questionnaire(
         "app_option_language_intermediate",
         "app_option_language_proficient",
     )
+    course_extras = {
+        "uz": ["Magistratura", "Bitirgan"],
+        "ru": ["Магистратура", "Выпускник"],
+        "en": ["Master's", "Graduate"],
+    }.get(language, ["Magistratura", "Bitirgan"])
     items = [
         ("name", "short_text", [], True),
         ("birth_date", "date", [], True),
         ("education_institution", "short_text", [], True),
         ("education_course", "single_choice", [
-            "1", "2", "3", "4", "5",
+            "1", "2", "3", "4", "5", *course_extras,
         ], True),
         ("education_mode", "single_choice", _choice_options(
             language,
