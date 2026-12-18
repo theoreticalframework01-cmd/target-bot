@@ -287,7 +287,6 @@ def set_application_hr_status(
 
     application = (
         Application.objects.select_for_update()
-        .select_related("applicant", "vacancy", "vacancy__branch")
         .filter(pk=application_id, status=Application.Status.SUBMITTED)
         .first()
     )
@@ -326,7 +325,13 @@ def set_application_hr_status(
             InAppNotification.EventType.ACCEPTED_APPLICATION,
         )
 
-    _schedule_candidate_status_telegram(application, new_status, comment)
+    try:
+        _schedule_candidate_status_telegram(application, new_status, comment)
+    except Exception as exc:
+        logger.warning(
+            "Failed to schedule candidate status Telegram notification: %s",
+            exc,
+        )
 
     return history.pk
 
