@@ -259,6 +259,10 @@ async def show_vacancy_list(
         )
         return
     if not vacancies:
+        if branch_id is not None and category in {"open", "hot"}:
+            await message.answer(translate(language, empty_key))
+            await show_regular_vacancy_branches(message, language, category)
+            return
         user_vacancy_states[user_id] = {"stage": "categories"}
         await message.answer(
             translate(language, empty_key),
@@ -281,6 +285,7 @@ async def show_vacancy_list(
     user_vacancy_states[user_id] = {
         "stage": "list",
         "category": category,
+        "branch_id": branch_id,
         "vacancy_options": options,
     }
     await message.answer(
@@ -319,10 +324,12 @@ async def show_vacancy_details(
     language: str,
     category: str,
     vacancy: dict[str, str | int],
+    branch_id: int | None = None,
 ) -> None:
     user_vacancy_states[message.from_user.id] = {
         "stage": "details",
         "category": category,
+        "branch_id": branch_id,
         "vacancy_id": vacancy["id"],
     }
     await message.answer(
@@ -741,7 +748,10 @@ async def menu_handler(message: Message) -> None:
         if text == translate(language, button_key):
             user_branch_options.pop(user_id, None)
             users_viewing_branch_details.discard(user_id)
-            await show_vacancy_list(message, language, category_slug, empty_key=empty_key)
+            if category_slug in {"open", "hot"}:
+                await show_regular_vacancy_branches(message, language, category_slug)
+            else:
+                await show_vacancy_list(message, language, category_slug, empty_key=empty_key)
             return
 
     branch_id = user_branch_options.get(user_id, {}).get(text)
@@ -784,6 +794,19 @@ async def menu_handler(message: Message) -> None:
                 return
             branch_id = vacancy_state.get("branch_options", {}).get(text)
             if branch_id is not None:
+                try:
+                    branch_info = await get_active_branch(int(branch_id))
+                except DatabaseError:
+                    branch_info = None
+                if branch_info:
+                    address = str(branch_info.get("address") or "").strip()
+                    if address:
+                        await message.answer(
+                            translate(language, "branch_detail").format(
+                                name=branch_info["name"],
+                                address=address,
+                            )
+                        )
                 await send_branch_location(
                     message,
                     branch_id=int(branch_id),
@@ -863,7 +886,10 @@ async def menu_handler(message: Message) -> None:
 
         elif stage == "list":
             if text == translate(language, "back"):
-                await show_vacancy_categories(message, language)
+                if category in {"open", "hot"}:
+                    await show_regular_vacancy_branches(message, language, category)
+                else:
+                    await show_vacancy_categories(message, language)
                 return
             vacancy_id = user_vacancy_states.get(user_id, {}).get("vacancy_options", {}).get(text)
             if vacancy_id is None:
@@ -883,10 +909,16 @@ async def menu_handler(message: Message) -> None:
                     language,
                     category,
                     selected_vacancy,
+                    branch_id=vacancy_state.get("branch_id"),
                 )
                 return
             await message.answer(translate(language, "vacancy_no_longer_available"))
-            await show_vacancy_list(message, language, category)
+            await show_vacancy_list(
+                message,
+                language,
+                category,
+                branch_id=vacancy_state.get("branch_id"),
+            )
             return
 
         elif stage == "details":
@@ -900,7 +932,12 @@ async def menu_handler(message: Message) -> None:
                     user_vacancy_states.pop(user_id, None)
                 return
             if text == translate(language, "back"):
-                await show_vacancy_list(message, language, category)
+                await show_vacancy_list(
+                    message,
+                    language,
+                    category,
+                    branch_id=vacancy_state.get("branch_id"),
+                )
                 return
 
     if text in BRANCH_MENU_BUTTONS:
