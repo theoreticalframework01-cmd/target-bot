@@ -314,12 +314,42 @@ export async function markAllInAppNotificationsRead(): Promise<{
   })
 }
 
+export type AnalyticsResponse = {
+  period: string
+  summary: {
+    total: number
+    new: number
+    reviewing: number
+    shortlisted: number
+    interview: number
+    accepted: number
+    rejected: number
+    conversion_rate: number
+    active_vacancies: number
+    active_branches: number
+  }
+  funnel: Array<{ key: string; count: number; percent: number }>
+  by_branch: Array<{ name: string; count: number }>
+  by_department: Array<{ name: string; count: number; percent: number }>
+  daily_trend: Array<{ date: string; label: string; count: number }>
+}
+
+export async function getAnalytics(
+  period: '7' | '30' | 'all' = '30',
+): Promise<AnalyticsResponse> {
+  return apiFetch<AnalyticsResponse>(
+    `/api/analytics/?period=${encodeURIComponent(period)}`,
+  )
+}
+
 export type ApplicationFilters = {
   page?: number
+  page_size?: number
   search?: string
   hr_status?: string
   review_status?: string
   vacancy?: string
+  branch?: string
 }
 
 export async function getApplications(
@@ -327,10 +357,12 @@ export async function getApplications(
 ): Promise<PaginatedResponse<ApplicationRow>> {
   const params = new URLSearchParams()
   if (filters.page && filters.page > 1) params.set('page', String(filters.page))
+  if (filters.page_size) params.set('page_size', String(filters.page_size))
   if (filters.search?.trim()) params.set('search', filters.search.trim())
   if (filters.hr_status) params.set('hr_status', filters.hr_status)
   if (filters.review_status) params.set('review_status', filters.review_status)
   if (filters.vacancy?.trim()) params.set('vacancy', filters.vacancy.trim())
+  if (filters.branch) params.set('branch', filters.branch)
   const query = params.toString()
   return apiFetch<PaginatedResponse<ApplicationRow>>(
     `/api/applications/${query ? `?${query}` : ''}`,

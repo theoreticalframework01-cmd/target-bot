@@ -194,6 +194,130 @@ def dashboard_view(request):
 
 @api_view(["GET"])
 @permission_classes([CanViewApplications])
+def analytics_view(request):
+    period = request.query_params.get("period", "30")
+    if period not in {"7", "30", "all"}:
+        period = "30"
+
+    base_qs = _application_queryset(request).filter(
+        status=Application.Status.SUBMITTED
+    )
+    if period != "all":
+        since = timezone.now() - timedelta(days=int(period))
+        qs = base_qs.filter(submitted_at__gte=since)
+    else:
+        qs = base_qs
+
+    status_counts = {key: 0 for key in Application.HRStatus.values}
+    for row in qs.values("hr_status").annotate(total=Count("id")):
+        status_counts[row["hr_status"]] = row["total"]
+
+    total = qs.count()
+    accepted = status_counts[Application.HRStatus.ACCEPTED]
+    interview = status_counts[Application.HRStatus.INTERVIEW]
+    shortlisted = status_counts[Application.HRStatus.SHORTLISTED]
+    reviewing = status_counts[Application.HRStatus.REVIEWING]
+    new_count = status_counts[Application.HRStatus.NEW]
+    rejected = status_counts[Application.HRStatus.REJECTED]
+
+    conversion_rate = round((accepted / total) * 100, 1) if total > 0 else 0.0
+
+    funnel_stages = [
+        ("new", new_count),
+        ("reviewing", reviewing),
+        ("shortlisted", shortlisted),
+        ("interview", interview),
+        ("accepted", accepted),
+    ]
+    funnel = [
+        {
+            "key": key,
+            "count": count,
+            "percent": round((count / total) * 100, 1) if total > 0 else 0.0,
+        }
+        for key, count in funnel_stages
+    ]
+
+    by_branch_rows = (
+        qs.values("vacancy__branch__name")
+        .annotate(count=Count("id"))
+        .order_by("-count")[:10]
+    )
+    by_branch = [
+        {
+            "name": row["vacancy__branch__name"] or "Umumiy",
+            "count": row["count"],
+        }
+        for row in by_branch_rows
+    ]
+
+    by_department_rows = (
+        qs.values("vacancy__department__name")
+        .annotate(count=Count("id"))
+        .order_by("-count")[:8]
+    )
+    by_department = [
+        {
+            "name": row["vacancy__department__name"] or "Umumiy",
+            "count": row["count"],
+            "percent": round((row["count"] / total) * 100, 1) if total > 0 else 0.0,
+        }
+        for row in by_department_rows
+    ]
+
+    trend_days = 7 if period == "7" else 14
+    today = timezone.localdate()
+    start_day = today - timedelta(days=trend_days - 1)
+    daily_map: dict[str, int] = {}
+    for app_dt in base_qs.filter(
+        submitted_at__date__gte=start_day
+    ).values_list("submitted_at", flat=True):
+        if app_dt:
+            day_str = timezone.localtime(app_dt).date().isoformat()
+            daily_map[day_str] = daily_map.get(day_str, 0) + 1
+
+    daily_trend = []
+    for offset in range(trend_days):
+        d = start_day + timedelta(days=offset)
+        iso = d.isoformat()
+        daily_trend.append(
+            {
+                "date": iso,
+                "label": d.strftime("%d.%m"),
+                "count": daily_map.get(iso, 0),
+            }
+        )
+
+    active_vacancies = Vacancy.objects.filter(
+        is_active=True, deleted_at__isnull=True
+    ).count()
+    active_branches = Branch.objects.filter(is_active=True).count()
+
+    return Response(
+        {
+            "period": period,
+            "summary": {
+                "total": total,
+                "new": new_count,
+                "reviewing": reviewing,
+                "shortlisted": shortlisted,
+                "interview": interview,
+                "accepted": accepted,
+                "rejected": rejected,
+                "conversion_rate": conversion_rate,
+                "active_vacancies": active_vacancies,
+                "active_branches": active_branches,
+            },
+            "funnel": funnel,
+            "by_branch": by_branch,
+            "by_department": by_department,
+            "daily_trend": daily_trend,
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanViewApplications])
 def application_csv_export(request):
     period = request.query_params.get("period", "30")
     if period not in {"7", "30", "90", "all"}:
@@ -307,9 +431,16 @@ class ApplicationListView(APIView):
             value = request.query_params.get(field)
             if value:
                 queryset = queryset.filter(**{field: value})
+        branch = request.query_params.get("branch", "").strip()
+        if branch:
+            queryset = queryset.filter(vacancy__branch_id=branch)
         queryset = queryset.order_by("-submitted_at", "-id")
         paginator = PageNumberPagination()
-        paginator.page_size = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        try:
+            requested_size = int(request.query_params.get("page_size", ""))
+        except (TypeError, ValueError):
+            requested_size = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        paginator.page_size = max(1, min(requested_size, 200))
         page = paginator.paginate_queryset(queryset, request)
         return paginator.get_paginated_response(
             ApplicationListSerializer(page, many=True).data

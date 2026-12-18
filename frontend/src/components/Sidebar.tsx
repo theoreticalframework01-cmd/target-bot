@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bell,
   BriefcaseBusiness,
   Building2,
@@ -35,6 +36,7 @@ const navigation: Array<{
 }> = [
   { label: 'Bosh sahifa', tKey: 'nav_home', path: '/', icon: Home },
   { label: 'Arizalar', tKey: 'nav_applications', path: '/applications', icon: Users },
+  { label: 'Analitika', tKey: 'nav_analytics', path: '/analytics', icon: BarChart3 },
   { label: 'Filiallar', tKey: 'nav_branches', path: '/branches', icon: Building2 },
   { label: 'Vakansiyalar', tKey: 'nav_vacancies', path: '/vacancies', icon: BriefcaseBusiness },
   { label: "Nomzodlar bazasi", tKey: 'nav_candidates', path: '/candidates', icon: UserRoundSearch },

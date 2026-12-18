@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Download, Search } from 'lucide-react'
+import { Download, Kanban, List, Search } from 'lucide-react'
 import {
   ApiError,
   downloadApplicationCsv,
@@ -9,6 +9,7 @@ import {
   type PaginatedResponse,
 } from '../api/client'
 import { ApplicationTable } from '../components/ApplicationTable'
+import { KanbanBoard } from '../components/KanbanBoard'
 import { useLanguage } from '../i18n'
 
 const statusOptions = [
@@ -30,7 +31,8 @@ const reviewStatusOptions = [
 ]
 
 export function ApplicationsPage() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list')
   const [data, setData] = useState<PaginatedResponse<ApplicationRow> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -41,9 +43,19 @@ export function ApplicationsPage() {
   const [vacancy, setVacancy] = useState('')
   const [submittedFilters, setSubmittedFilters] = useState<ApplicationFilters>({})
 
-  const load = async (nextPage: number, filters: ApplicationFilters) => {
+  const load = async (
+    nextPage: number,
+    filters: ApplicationFilters,
+    mode: 'list' | 'kanban' = viewMode,
+  ) => {
     try {
-      setData(await getApplications({ ...filters, page: nextPage }))
+      setData(
+        await getApplications({
+          ...filters,
+          page: mode === 'kanban' ? 1 : nextPage,
+          page_size: mode === 'kanban' ? 150 : 20,
+        }),
+      )
     } catch (reason) {
       setError(
         reason instanceof ApiError
@@ -57,7 +69,12 @@ export function ApplicationsPage() {
 
   useEffect(() => {
     let active = true
-    getApplications({ ...submittedFilters, page })
+    setLoading(true)
+    getApplications({
+      ...submittedFilters,
+      page: viewMode === 'kanban' ? 1 : page,
+      page_size: viewMode === 'kanban' ? 150 : 20,
+    })
       .then((nextData) => {
         if (active) setData(nextData)
       })
@@ -75,7 +92,19 @@ export function ApplicationsPage() {
     return () => {
       active = false
     }
-  }, [page, submittedFilters])
+  }, [page, submittedFilters, viewMode])
+
+  const handleKanbanStatusUpdated = (id: number, nextStatus: string) => {
+    setData((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        results: prev.results.map((item) =>
+          item.id === id ? { ...item, hr_status: nextStatus } : item,
+        ),
+      }
+    })
+  }
 
   const submitFilters = (event: FormEvent) => {
     event.preventDefault()
@@ -105,14 +134,44 @@ export function ApplicationsPage() {
           <h1>{t('apps_title')}</h1>
           <p>{t('apps_subtitle')}</p>
         </div>
-        <button
-          type="button"
-          className="btn-3d-secondary"
-          onClick={() => void downloadApplicationCsv('all')}
-        >
-          <Download size={16} />
-          <span>{t('apps_csv')}</span>
-        </button>
+        <div className="applications-heading-actions">
+          <div className="view-mode-toggle" role="group" aria-label="Ko'rinish">
+            <button
+              type="button"
+              className={`view-mode-toggle__btn ${
+                viewMode === 'list' ? 'view-mode-toggle__btn--active' : ''
+              }`}
+              onClick={() => setViewMode('list')}
+            >
+              <List size={15} />
+              <span>
+                {language === 'ru'
+                  ? 'Список'
+                  : language === 'en'
+                    ? 'List'
+                    : "Ro'yxat"}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`view-mode-toggle__btn ${
+                viewMode === 'kanban' ? 'view-mode-toggle__btn--active' : ''
+              }`}
+              onClick={() => setViewMode('kanban')}
+            >
+              <Kanban size={15} />
+              <span>Kanban</span>
+            </button>
+          </div>
+          <button
+            type="button"
+            className="btn-3d-secondary"
+            onClick={() => void downloadApplicationCsv('all')}
+          >
+            <Download size={16} />
+            <span>{t('apps_csv')}</span>
+          </button>
+        </div>
       </div>
 
       <form className="applications-filters" onSubmit={submitFilters}>
@@ -179,38 +238,45 @@ export function ApplicationsPage() {
           </div>
         )}
         {!loading && !error && data && data.results.length > 0 && (
-          <>
-            <ApplicationTable applications={data.results} />
-            <div className="applications-pagination">
-              <span>
-                {data.count} ta ariza · {page}/{totalPages}-sahifa
-              </span>
-              <div>
-                <button
-                  type="button"
-                  disabled={!data.previous}
-                  onClick={() => {
-                    setLoading(true)
-                    setError('')
-                    setPage((current) => Math.max(1, current - 1))
-                  }}
-                >
-                  Oldingi
-                </button>
-                <button
-                  type="button"
-                  disabled={!data.next}
-                  onClick={() => {
-                    setLoading(true)
-                    setError('')
-                    setPage((current) => current + 1)
-                  }}
-                >
-                  Keyingi
-                </button>
+          viewMode === 'kanban' ? (
+            <KanbanBoard
+              applications={data.results}
+              onStatusUpdated={handleKanbanStatusUpdated}
+            />
+          ) : (
+            <>
+              <ApplicationTable applications={data.results} />
+              <div className="applications-pagination">
+                <span>
+                  {data.count} ta ariza · {page}/{totalPages}-sahifa
+                </span>
+                <div>
+                  <button
+                    type="button"
+                    disabled={!data.previous}
+                    onClick={() => {
+                      setLoading(true)
+                      setError('')
+                      setPage((current) => Math.max(1, current - 1))
+                    }}
+                  >
+                    Oldingi
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!data.next}
+                    onClick={() => {
+                      setLoading(true)
+                      setError('')
+                      setPage((current) => current + 1)
+                    }}
+                  >
+                    Keyingi
+                  </button>
+                </div>
               </div>
-            </div>
-          </>
+            </>
+          )
         )}
       </div>
     </section>

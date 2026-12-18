@@ -9,6 +9,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Nav & roles
     nav_home: 'Bosh sahifa',
     nav_applications: 'Arizalar',
+    nav_analytics: 'Analitika',
     nav_branches: 'Filiallar',
     nav_vacancies: 'Vakansiyalar',
     nav_candidates: 'Nomzodlar bazasi',
@@ -143,6 +144,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     nav_branches: 'Филиалы',
     nav_vacancies: 'Вакансии',
     nav_candidates: 'База кандидатов',
+    nav_analytics: 'Аналитика',
     nav_announcements: 'Объявления',
     nav_ai_audit: 'AI Аудит',
     nav_employees: 'Сотрудники',
@@ -268,6 +270,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     nav_announcements: 'Announcements',
     nav_ai_audit: 'AI Audit',
     nav_employees: 'Employees',
+    nav_analytics: 'Analytics',
     nav_settings: 'Settings',
     nav_mobile_home: 'Home',
     nav_mobile_vacancies: 'Jobs',

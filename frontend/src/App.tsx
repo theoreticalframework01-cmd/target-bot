@@ -20,6 +20,7 @@ import {
 } from './components/PinLockScreen'
 import { useLanguage } from './i18n'
 import { Dashboard } from './pages/Dashboard'
+import { AnalyticsPage } from './pages/AnalyticsPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
 import { BranchesPage } from './pages/BranchesPage'
@@ -46,6 +47,7 @@ import './App.css'
 export type NavigationItem =
   | 'Bosh sahifa'
   | 'Arizalar'
+  | 'Analitika'
   | 'Filiallar'
   | 'Vakansiyalar'
   | "Nomzodlar bazasi"
@@ -58,6 +60,7 @@ export type NavigationItem =
 const moduleRouteByPath: Record<string, NavigationItem> = {
   '/': 'Bosh sahifa',
   '/applications': 'Arizalar',
+  '/analytics': 'Analitika',
   '/branches': 'Filiallar',
   '/vacancies': 'Vakansiyalar',
   '/candidates': "Nomzodlar bazasi",
@@ -405,6 +408,7 @@ function App() {
         />
         <Route path="/candidates/:id" element={<CandidateDetailPage />} />
         <Route path="/announcements" element={<AnnouncementsPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route
           path="/employees"
           element={
