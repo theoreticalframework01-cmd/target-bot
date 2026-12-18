@@ -7429,7 +7429,7 @@ body {
 }
 
 /* =========================================================
-   THEME 2: MIDNIGHT OBSIDIAN 3D (DARK PREMIUM GLASS)
+   THEME 2: MIDNIGHT OBSIDIAN 3D (DARK PREMIUM GLASS — COMPLETE)
    ========================================================= */
 html[data-theme='obsidian'] body {
   background:
@@ -7439,84 +7439,322 @@ html[data-theme='obsidian'] body {
   color: #f1f5f9 !important;
 }
 
+/* 1. Primary 3D Floating Cards, Panels, Modals & Popovers */
 html[data-theme='obsidian'] .topbar,
 html[data-theme='obsidian'] .panel,
 html[data-theme='obsidian'] .summary-card,
 html[data-theme='obsidian'] .analytics-kpi-card,
 html[data-theme='obsidian'] .analytics-card,
+html[data-theme='obsidian'] .applications-filters,
 html[data-theme='obsidian'] .applications-page__panel,
+html[data-theme='obsidian'] .module-page__panel,
 html[data-theme='obsidian'] .profile-page__card,
 html[data-theme='obsidian'] .profile-pin-card,
 html[data-theme='obsidian'] .kanban-card,
+html[data-theme='obsidian'] .entity-card-3d,
 html[data-theme='obsidian'] .vacancy-card,
 html[data-theme='obsidian'] .branch-card,
-html[data-theme='obsidian'] .mobile-app-card,
+html[data-theme='obsidian'] .application-mobile-card,
+html[data-theme='obsidian'] .application-detail-card,
+html[data-theme='obsidian'] .application-detail-page__state,
+html[data-theme='obsidian'] .quick-action,
 html[data-theme='obsidian'] .quick-actions button,
-html[data-theme='obsidian'] .spotlight-modal {
-  background: linear-gradient(180deg, rgba(15, 29, 51, 0.94) 0%, rgba(10, 21, 38, 0.96) 100%) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+html[data-theme='obsidian'] .confirm-dialog,
+html[data-theme='obsidian'] .spotlight-modal,
+html[data-theme='obsidian'] .global-search__dropdown,
+html[data-theme='obsidian'] .topbar__notification-menu,
+html[data-theme='obsidian'] .topbar__account-menu,
+html[data-theme='obsidian'] .ai-send-card,
+html[data-theme='obsidian'] .pin-lock__card,
+html[data-theme='obsidian'] .login-card,
+html[data-theme='obsidian'] .not-found,
+html[data-theme='obsidian'] .module-empty {
+  background: linear-gradient(180deg, rgba(16, 31, 54, 0.96) 0%, rgba(10, 21, 38, 0.98) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
   color: #f1f5f9 !important;
   box-shadow:
     0 6px 0 #040912,
-    0 22px 44px -14px rgba(0, 0, 0, 0.65),
+    0 22px 44px -14px rgba(0, 0, 0, 0.68),
     inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
+/* 2. Nested Rows, Sub-Cards, Columns & Tracks */
 html[data-theme='obsidian'] .kanban-column,
 html[data-theme='obsidian'] .settings-toggle-row,
 html[data-theme='obsidian'] .settings-lang-row,
 html[data-theme='obsidian'] .settings-health-list > div,
 html[data-theme='obsidian'] .settings-audit-list li,
-html[data-theme='obsidian'] .theme-studio-option {
-  background: rgba(12, 24, 43, 0.88) !important;
-  border-color: rgba(148, 163, 184, 0.14) !important;
+html[data-theme='obsidian'] .theme-studio-option,
+html[data-theme='obsidian'] .status-list div,
+html[data-theme='obsidian'] .application-answers article,
+html[data-theme='obsidian'] .application-history article,
+html[data-theme='obsidian'] .application-media-btn,
+html[data-theme='obsidian'] .topbar__notification-item,
+html[data-theme='obsidian'] .install-guide-step,
+html[data-theme='obsidian'] .announcement-media-drop,
+html[data-theme='obsidian'] .announcement-media-file,
+html[data-theme='obsidian'] .org-picker__roles {
+  background: rgba(11, 22, 40, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
   color: #e2e8f0 !important;
 }
 
-html[data-theme='obsidian'] .kanban-column__header {
-  background: rgba(18, 35, 61, 0.96) !important;
-  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
+html[data-theme='obsidian'] .theme-studio-option--active {
+  background: rgba(20, 38, 66, 0.98) !important;
+  border-color: #ec2d37 !important;
+  box-shadow: 0 12px 26px -8px rgba(236, 45, 55, 0.45) !important;
 }
 
+html[data-theme='obsidian'] .kanban-column__header {
+  background: rgba(18, 35, 61, 0.98) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html[data-theme='obsidian'] .kanban-column__count,
+html[data-theme='obsidian'] .analytics-card__head span {
+  background: rgba(30, 58, 95, 0.75) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] .analytics-funnel__track,
+html[data-theme='obsidian'] .analytics-bars__track {
+  background: rgba(30, 41, 59, 0.85) !important;
+}
+
+/* 3. Topbar Search, Segmented Pills, Tabs & Trigger Buttons (Fixes white-on-white!) */
+html[data-theme='obsidian'] .topbar__search {
+  background: rgba(9, 18, 34, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='obsidian'] .topbar__search input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] .topbar__search input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html[data-theme='obsidian'] .topbar__spotlight-btn,
+html[data-theme='obsidian'] .topbar__notification,
+html[data-theme='obsidian'] .topbar__menu,
+html[data-theme='obsidian'] .analytics-refresh-btn,
+html[data-theme='obsidian'] .spotlight-close,
+html[data-theme='obsidian'] .confirm-dialog__close {
+  background: rgba(19, 36, 62, 0.95) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] .topbar__spotlight-btn span {
+  color: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] .topbar__lang-switch,
+html[data-theme='obsidian'] .analytics-period-pills,
+html[data-theme='obsidian'] .view-mode-toggle,
+html[data-theme='obsidian'] .admin-tabs-bar,
+html[data-theme='obsidian'] .date-range {
+  background: rgba(9, 18, 34, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  color: #cbd5e1 !important;
+}
+
+html[data-theme='obsidian'] .topbar__lang-btn,
+html[data-theme='obsidian'] .analytics-period-pill,
+html[data-theme='obsidian'] .view-mode-toggle__btn,
+html[data-theme='obsidian'] .admin-tab {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme='obsidian'] .topbar__lang-btn--active,
+html[data-theme='obsidian'] .analytics-period-pill--active,
+html[data-theme='obsidian'] .view-mode-toggle__btn--active,
+html[data-theme='obsidian'] .admin-tab--active {
+  background: linear-gradient(135deg, #ec2d37 0%, #c81d27 100%) !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='obsidian'] .topbar__lang-btn--active span,
+html[data-theme='obsidian'] .analytics-period-pill--active span,
+html[data-theme='obsidian'] .view-mode-toggle__btn--active span,
+html[data-theme='obsidian'] .admin-tab--active span {
+  color: #ffffff !important;
+}
+
+/* 4. Secondary, Chip, Pagination, Quick-Decision & Danger Buttons (High Contrast!) */
+html[data-theme='obsidian'] .btn-3d-secondary,
+html[data-theme='obsidian'] .btn-chip,
+html[data-theme='obsidian'] .kanban-card__view-btn,
+html[data-theme='obsidian'] .applications-pagination button,
+html[data-theme='obsidian'] .quick-decision-btn,
+html[data-theme='obsidian'] .application-decision-button,
+html[data-theme='obsidian'] .kanban-mobile-tab,
+html[data-theme='obsidian'] .org-picker__role-chip,
+html[data-theme='obsidian'] .announcement-target-btn,
+html[data-theme='obsidian'] .ai-invite-modal__tab,
+html[data-theme='obsidian'] .entity-card-3d__map-link {
+  background: linear-gradient(180deg, #172c4c 0%, #102039 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 3px 0 #07101f !important;
+}
+
+html[data-theme='obsidian'] .btn-3d-secondary span,
+html[data-theme='obsidian'] .btn-3d-primary span,
+html[data-theme='obsidian'] .btn-chip span,
+html[data-theme='obsidian'] .kanban-card__view-btn span,
+html[data-theme='obsidian'] .kanban-card__next-btn span,
+html[data-theme='obsidian'] .quick-decision-btn span {
+  color: inherit !important;
+}
+
+html[data-theme='obsidian'] .btn-3d-secondary:hover,
+html[data-theme='obsidian'] .btn-chip:hover,
+html[data-theme='obsidian'] .kanban-card__view-btn:hover {
+  background: linear-gradient(180deg, #1f3a63 0%, #162b4c 100%) !important;
+  border-color: rgba(236, 45, 55, 0.45) !important;
+}
+
+html[data-theme='obsidian'] .btn-card-danger,
+html[data-theme='obsidian'] .btn-chip--danger {
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.55) 0%, rgba(88, 18, 24, 0.72) 100%) !important;
+  border: 1px solid rgba(248, 113, 113, 0.38) !important;
+  color: #fecaca !important;
+}
+
+html[data-theme='obsidian'] .btn-card-danger span,
+html[data-theme='obsidian'] .btn-chip--danger span {
+  color: #fecaca !important;
+}
+
+/* 5. Tables, Dropdown Menus & Dividers */
+html[data-theme='obsidian'] .applications-table th,
+html[data-theme='obsidian'] .module-page__table th,
+html[data-theme='obsidian'] .employee-page__table th {
+  background: rgba(11, 22, 40, 0.95) !important;
+  color: #94a3b8 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html[data-theme='obsidian'] .applications-table td,
+html[data-theme='obsidian'] .module-page__table td,
+html[data-theme='obsidian'] .employee-page__table td {
+  color: #e2e8f0 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.1) !important;
+}
+
+html[data-theme='obsidian'] .applications-table__row:hover,
+html[data-theme='obsidian'] .employee-page__table tbody tr:hover,
+html[data-theme='obsidian'] .topbar__account-menu button:hover:not(:disabled),
+html[data-theme='obsidian'] .topbar__notification-item:hover,
+html[data-theme='obsidian'] .global-search__group button:hover {
+  background: rgba(30, 58, 95, 0.45) !important;
+}
+
+html[data-theme='obsidian'] .topbar__account-menu button {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='obsidian'] .topbar__account-menu-divider,
+html[data-theme='obsidian'] .kanban-card__actions {
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  background: transparent !important;
+}
+
+/* 6. Typography & Headings (No wildcard span override!) */
 html[data-theme='obsidian'] h1,
 html[data-theme='obsidian'] h2,
 html[data-theme='obsidian'] h3,
-html[data-theme='obsidian'] strong,
+html[data-theme='obsidian'] h4,
 html[data-theme='obsidian'] .summary-card__copy strong,
 html[data-theme='obsidian'] .analytics-kpi-card__value,
-html[data-theme='obsidian'] .analytics-card__head h2,
 html[data-theme='obsidian'] .kanban-card__name,
-html[data-theme='obsidian'] .kanban-column__header h2,
 html[data-theme='obsidian'] .status-list__label-3d,
 html[data-theme='obsidian'] .topbar__account-copy strong,
-html[data-theme='obsidian'] .settings-card__head h2,
 html[data-theme='obsidian'] .settings-toggle-row strong,
 html[data-theme='obsidian'] .theme-studio-option strong,
+html[data-theme='obsidian'] .entity-card-3d__title-wrap h3,
+html[data-theme='obsidian'] .application-answers pre,
+html[data-theme='obsidian'] .profile-page__card dd,
 html[data-theme='obsidian'] .spotlight-item,
 html[data-theme='obsidian'] .spotlight-input-row input {
   color: #f8fafc !important;
 }
 
-html[data-theme='obsidian'] p,
-html[data-theme='obsidian'] span,
-html[data-theme='obsidian'] small,
-html[data-theme='obsidian'] label,
-html[data-theme='obsidian'] td,
-html[data-theme='obsidian'] th {
-  color: #cbd5e1;
+html[data-theme='obsidian'] .summary-card__copy span,
+html[data-theme='obsidian'] .analytics-kpi-card__label,
+html[data-theme='obsidian'] .analytics-kpi-card__meta,
+html[data-theme='obsidian'] .analytics-header p,
+html[data-theme='obsidian'] .module-page__heading p,
+html[data-theme='obsidian'] .settings-card__head p,
+html[data-theme='obsidian'] .settings-toggle-row span,
+html[data-theme='obsidian'] .theme-studio-option small,
+html[data-theme='obsidian'] .topbar__account-copy span,
+html[data-theme='obsidian'] .entity-card-3d__meta p,
+html[data-theme='obsidian'] .entity-card-3d__desc,
+html[data-theme='obsidian'] .profile-page__card dt,
+html[data-theme='obsidian'] .analytics-funnel__meta,
+html[data-theme='obsidian'] .analytics-bars__meta,
+html[data-theme='obsidian'] .analytics-donut-legend li {
+  color: #94a3b8 !important;
 }
 
-html[data-theme='obsidian'] input,
+/* 7. Form Inputs, Selects & Textareas (excluding Topbar Search inner input) */
+html[data-theme='obsidian'] input:not(.topbar__search input):not(.spotlight-input-row input),
 html[data-theme='obsidian'] select,
-html[data-theme='obsidian'] textarea {
-  background: rgba(8, 16, 30, 0.85) !important;
+html[data-theme='obsidian'] textarea:not(.ai-chat-composer textarea) {
+  background: rgba(8, 16, 30, 0.9) !important;
   color: #f8fafc !important;
-  border-color: rgba(148, 163, 184, 0.25) !important;
+  border-color: rgba(148, 163, 184, 0.26) !important;
 }
 
+/* 8. Full-Screen Target AI Chat Page (/ai-audit) */
+html[data-theme='obsidian'] .ai-chat-shell {
+  background: #060d18 !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme='obsidian'] .ai-chat-header,
+html[data-theme='obsidian'] .ai-chat-composer-wrap {
+  background: rgba(10, 21, 38, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html[data-theme='obsidian'] .ai-chat-new-btn,
+html[data-theme='obsidian'] .ai-chat-starter,
+html[data-theme='obsidian'] .ai-msg--assistant .ai-msg__bubble,
+html[data-theme='obsidian'] .ai-chat-composer {
+  background: rgba(16, 31, 54, 0.95) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme='obsidian'] .ai-chat-composer textarea {
+  color: #f8fafc !important;
+  background: transparent !important;
+}
+
+/* 9. SVG Chart Text & Feedback Banners */
 html[data-theme='obsidian'] .analytics-donut-total,
 html[data-theme='obsidian'] .analytics-trend-val {
-  fill: #f8fafc;
+  fill: #f8fafc !important;
+}
+
+html[data-theme='obsidian'] .analytics-donut-sub,
+html[data-theme='obsidian'] .analytics-trend-label {
+  fill: #94a3b8 !important;
+}
+
+html[data-theme='obsidian'] .dashboard__success,
+html[data-theme='obsidian'] .settings-bot-result {
+  background: rgba(20, 83, 45, 0.45) !important;
+  border-color: rgba(74, 222, 128, 0.35) !important;
+  color: #bbf7d0 !important;
 }
 
 /* =========================================================
