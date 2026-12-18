@@ -57,12 +57,20 @@ export function Dashboard({
 
   return (
     <div className="dashboard">
-      <div className="dashboard__welcome">
-        <div>
-          <h1>{t('dash_welcome')}, {userName}!</h1>
-          <p>Target HR Web-Platform</p>
+      <div className="dashboard__welcome hero-3d">
+        <div className="hero-3d__rings" aria-hidden="true">
+          <span className="hero-3d__ring hero-3d__ring--outer" />
+          <span className="hero-3d__ring hero-3d__ring--inner" />
+          <span className="hero-3d__core" />
         </div>
-        <label className="date-range">
+        <div className="hero-3d__content">
+          <span className="hero-3d__badge">
+            <i /> Target International School · Live HR
+          </span>
+          <h1>{t('dash_welcome')}, {userName}!</h1>
+          <p>Target HR 3D Spatial Platform</p>
+        </div>
+        <label className="date-range date-range--hero3d">
           <CalendarDays size={18} />
           <select
             value={period}

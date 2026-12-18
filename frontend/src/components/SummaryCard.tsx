@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { Tilt3D } from './Tilt3D'
 
 type SummaryCardProps = {
   title: string
@@ -16,15 +17,17 @@ export function SummaryCard({
   detail,
 }: SummaryCardProps) {
   return (
-    <article className="summary-card">
-      <div className={`summary-card__icon summary-card__icon--${tone}`}>
-        <Icon size={25} strokeWidth={1.8} />
-      </div>
-      <div className="summary-card__copy">
-        <span>{title}</span>
-        <strong>{value}</strong>
-        {detail && <small>{detail}</small>}
-      </div>
-    </article>
+    <Tilt3D className="summary-card-3d-wrap" maxTilt={10}>
+      <article className={`summary-card summary-card--${tone}`}>
+        <div className={`summary-card__icon summary-card__icon--${tone}`}>
+          <Icon size={25} strokeWidth={2} />
+        </div>
+        <div className="summary-card__copy">
+          <span>{title}</span>
+          <strong>{value}</strong>
+          {detail && <small>{detail}</small>}
+        </div>
+      </article>
+    </Tilt3D>
   )
 }
