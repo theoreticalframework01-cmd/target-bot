@@ -7797,3 +7797,49 @@ html[data-theme='gold'] .analytics-header__eyebrow,
 html[data-theme='gold'] .kanban-card__vacancy {
   color: #b3831c !important;
 }
+
+
+/* =========================================================
+   LIVE PRESENTATION DEMO BANNER (/demo)
+   ========================================================= */
+.demo-mode-banner {
+  margin: 10px 18px -4px;
+  padding: 9px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0b1d31 0%, #1e3a5f 65%, #ec2d37 100%);
+  color: #ffffff;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 8px 20px -8px rgba(11, 29, 49, 0.45);
+}
+
+.demo-mode-banner span {
+  color: #ffffff !important;
+}
+
+.demo-mode-banner button {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.demo-mode-banner button:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@media (max-width: 768px) {
+  .demo-mode-banner {
+    margin: 8px 10px -2px;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}

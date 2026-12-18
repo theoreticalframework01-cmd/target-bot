@@ -1,3 +1,5 @@
+import { handleDemoApiRequest, isDemoMode } from '../demo/demoData'
+
 export class ApiError extends Error {
   status: number
 
@@ -29,6 +31,9 @@ export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (isDemoMode()) {
+    return handleDemoApiRequest<T>(path, init)
+  }
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
   const method = (init.method ?? 'GET').toUpperCase()
@@ -270,6 +275,22 @@ export async function getOrganizationDepartments(
 }
 
 export async function downloadApplicationCsv(period = '30'): Promise<void> {
+  if (isDemoMode()) {
+    const sampleCsv =
+      'Ariza ID,Nomzod,Vakansiya,Filial,Holat\n' +
+      '501,Malika Karimova,Ingliz tili (IELTS 7.5+),Tinchlik,Yangi\n' +
+      '502,Jasur Toshmatov,Matematika oqituvchisi,Chilonzor,Yangi\n' +
+      '505,Bobur Abdullayev,SAT ustozi,Tinchlik,Suhbat\n' +
+      '506,Sardor Aliyev,Bosh oshpaz,Chilonzor,Qabul qilingan\n'
+    const blob = new Blob([sampleCsv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'target_hr_demo_applications.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+    return
+  }
   const response = await fetch(
     `/api/reports/applications.csv/?period=${encodeURIComponent(period)}`,
     { credentials: 'same-origin' },

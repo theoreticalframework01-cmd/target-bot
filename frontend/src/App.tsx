@@ -44,6 +44,11 @@ import {
   logout,
   type CurrentUser,
 } from './api/client'
+import {
+  disableDemoMode,
+  enableDemoMode,
+  isDemoMode,
+} from './demo/demoData'
 import './App.css'
 
 export type NavigationItem =
@@ -147,6 +152,19 @@ function AppLayout({ user, onLogout }: AppLayoutProps) {
       />
 
       <div className="app-content">
+        {isDemoMode() && (
+          <div className="demo-mode-banner" role="status">
+            <span>
+              🎯 <strong>DEMO REJIM</strong> — Taqdimot uchun jonli sinov muhiti (Real bazaga ta'sir qilmaydi)
+            </span>
+            <button
+              type="button"
+              onClick={() => void onLogout()}
+            >
+              Chiqish
+            </button>
+          </div>
+        )}
         <Topbar
           onMenuClick={() => setSidebarOpen(true)}
           userName={user.full_name}
@@ -190,7 +208,7 @@ function App() {
   const [pinGate, setPinGate] = useState<'none' | 'setup' | 'unlock'>('none')
 
   const syncPinGate = (nextUser: CurrentUser | null) => {
-    if (!nextUser) {
+    if (!nextUser || isDemoMode()) {
       setPinGate('none')
       return
     }
@@ -204,6 +222,14 @@ function App() {
   }
 
   useEffect(() => {
+    if (
+      window.location.pathname === '/demo' ||
+      window.location.pathname === '/demo/' ||
+      window.location.search.includes('demo=1')
+    ) {
+      enableDemoMode()
+      window.history.replaceState(null, '', '/')
+    }
     const handleSessionExpired = () => {
       setUser(null)
       setPinGate('none')
@@ -239,6 +265,12 @@ function App() {
   }
 
   const handleLogout = async () => {
+    if (isDemoMode()) {
+      disableDemoMode()
+      setUser(null)
+      setPinGate('none')
+      return
+    }
     await logout()
     clearSessionPinUnlock()
     setUser(null)
