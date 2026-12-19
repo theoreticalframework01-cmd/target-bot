@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Navigate,
   Outlet,
@@ -201,8 +201,29 @@ function ProtectedLayout({
   return <AppLayout user={user} onLogout={onLogout} />
 }
 
+function DemoRoute({ onEnterDemo }: { onEnterDemo: () => Promise<void> }) {
+  const navigate = useNavigate()
+  const startedRef = useRef(false)
+  useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
+    enableDemoMode()
+    void onEnterDemo().finally(() => {
+      navigate('/', { replace: true })
+    })
+  }, [navigate, onEnterDemo])
+
+  return (
+    <div className="auth-loading">
+      <TargetLogo compact />
+      <span>Demo rejim ochilmoqda...</span>
+    </div>
+  )
+}
+
 function App() {
   const { language } = useLanguage()
+  const navigate = useNavigate()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [pinGate, setPinGate] = useState<'none' | 'setup' | 'unlock'>('none')
@@ -222,13 +243,14 @@ function App() {
   }
 
   useEffect(() => {
-    if (
+    const isDemoEntry =
       window.location.pathname === '/demo' ||
       window.location.pathname === '/demo/' ||
+      window.location.pathname.startsWith('/demo/') ||
       window.location.search.includes('demo=1')
-    ) {
+    if (isDemoEntry) {
       enableDemoMode()
-      window.history.replaceState(null, '', '/')
+      navigate('/', { replace: true })
     }
     const handleSessionExpired = () => {
       setUser(null)
@@ -256,6 +278,7 @@ function App() {
         'targethr-session-expired',
         handleSessionExpired,
       )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const refreshUser = async () => {
@@ -307,6 +330,8 @@ function App() {
 
   return (
     <Routes>
+      <Route path="/demo" element={<DemoRoute onEnterDemo={refreshUser} />} />
+      <Route path="/demo/*" element={<DemoRoute onEnterDemo={refreshUser} />} />
       <Route
         path="/login"
         element={
